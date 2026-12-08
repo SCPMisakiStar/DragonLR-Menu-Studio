@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Path as NativePath
 import android.graphics.Canvas as NativeCanvas
 import android.net.Uri
 import android.os.Bundle
@@ -523,8 +524,33 @@ private fun DragonStudioApp(
                                                 if (decoded != null) {
                                                     val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.alpha = alpha }
                                                     val inset = 4f * densityScale
-                                                    nativeCanvas.drawBitmap(decoded, null,
-                                                        RectF(left + inset, top + inset, left + w - inset, top + h - inset), imagePaint)
+                                                    val imageRect = RectF(left + inset, top + inset, left + w - inset, top + h - inset)
+                                                    nativeCanvas.save()
+                                                    if (item.maskPoints.size >= 3) {
+                                                        val maskPath = NativePath().apply {
+                                                            if (item.maskInverted) fillType = NativePath.FillType.EVEN_ODD
+                                                            val points = item.maskPoints
+                                                            if (item.maskInverted) addRect(imageRect, NativePath.Direction.CW)
+                                                            moveTo(imageRect.left + points.first().x * imageRect.width(),
+                                                                imageRect.top + points.first().y * imageRect.height())
+                                                            points.indices.forEach { pointIndex ->
+                                                                val current = points[pointIndex]
+                                                                val next = points[(pointIndex + 1) % points.size]
+                                                                cubicTo(
+                                                                    imageRect.left + current.outX * imageRect.width(),
+                                                                    imageRect.top + current.outY * imageRect.height(),
+                                                                    imageRect.left + next.inX * imageRect.width(),
+                                                                    imageRect.top + next.inY * imageRect.height(),
+                                                                    imageRect.left + next.x * imageRect.width(),
+                                                                    imageRect.top + next.y * imageRect.height()
+                                                                )
+                                                            }
+                                                            close()
+                                                        }
+                                                        if (item.maskInverted) nativeCanvas.clipOutPath(maskPath) else nativeCanvas.clipPath(maskPath)
+                                                    }
+                                                    nativeCanvas.drawBitmap(decoded, null, imageRect, imagePaint)
+                                                    nativeCanvas.restore()
                                                     decoded.recycle()
                                                 }
                                             } else {
