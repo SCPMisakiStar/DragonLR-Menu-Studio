@@ -192,10 +192,10 @@ private fun DragonStudioApp(
                             val item = StudioElement(java.util.UUID.randomUUID().toString(), "text", "Texto nuevo", 30f, 90f)
                             elements.add(item); selectedId = item.id; status = "Texto añadido"
                         }) { Text("Texto") }
-                        OutlinedButton(onClick = onPickImage { uri ->
-                            val item = StudioElement(java.util.UUID.randomUUID().toString(), "image", "Imagen", 40f, 40f, imageUri = uri)
+                        OutlinedButton(onClick = { onPickImage { uri ->
+                            val item = StudioElement(java.util.UUID.randomUUID().toString(), "image", "Imagen", 40f, 40f, imageUri = uri, frames = listOf(uri))
                             elements.add(item); selectedId = item.id; status = "Imagen importada"
-                        }) { Icon(Icons.Default.Image, null); Text("Imagen") }
+                        } }) { Icon(Icons.Default.Image, null); Text("Imagen") }
                     }
 
                     BoxWithConstraints(
@@ -278,7 +278,7 @@ private fun DragonStudioApp(
                                     label = { Text("Color (HEX)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 Text("Tamaño: ${selected.fontSize.roundToInt()} sp", fontSize = 12.sp)
                                 Slider(value = selected.fontSize, onValueChange = { selected.fontSize = it }, valueRange = 10f..64f)
-                                OutlinedButton(onClick = onPickFont { path -> selected.fontPath = path; status = "Fuente importada" },
+                                OutlinedButton(onClick = { onPickFont { path -> selected.fontPath = path; status = "Fuente importada" } },
                                     modifier = Modifier.fillMaxWidth()) { Text(if (selected.fontPath == null) "Importar fuente TTF/OTF" else "Cambiar fuente") }
                             }
                             if (selected.kind == "image") {
