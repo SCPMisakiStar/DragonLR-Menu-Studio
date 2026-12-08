@@ -7,10 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Save
@@ -30,21 +27,27 @@ import org.json.JSONObject
 import java.io.File
 import kotlin.math.roundToInt
 
-private data class StudioElement(
+private class StudioElement(
     val id: String,
     val kind: String,
-    var label: String,
-    var x: Float,
-    var y: Float
-)
+    label: String,
+    x: Float,
+    y: Float
+) {
+    var label by mutableStateOf(label)
+    var x by mutableStateOf(x)
+    var y by mutableStateOf(y)
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { DragonStudioApp(
-            onSave = { name, elements -> saveProject(name, elements) },
-            onLoad = { loadProject() }
-        ) }
+        setContent {
+            DragonStudioApp(
+                onSave = { name, elements -> saveProject(name, elements) },
+                onLoad = { loadProject() }
+            )
+        }
     }
 
     private fun saveProject(name: String, elements: List<StudioElement>) {
@@ -151,20 +154,18 @@ private fun DragonStudioApp(
                         val isSelected = element.id == selectedId
                         Box(
                             Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
-                                .pointerInput(element.id) {
-                                    detectDragGestures { change, drag ->
+                                .pointerInput(element.id, maxW, maxH) {
+                                    detectDragGestures(onDragStart = { selectedId = element.id }) { change, drag ->
                                         change.consume()
-                                        element.x = (element.x + drag.x).coerceIn(0f, (maxW - 130f).coerceAtLeast(0f))
-                                        element.y = (element.y + drag.y).coerceIn(0f, (maxH - 54f).coerceAtLeast(0f))
+                                        element.x = (element.x + drag.x).coerceIn(0f, (maxW - 150f).coerceAtLeast(0f))
+                                        element.y = (element.y + drag.y).coerceIn(0f, (maxH - 60f).coerceAtLeast(0f))
                                     }
                                 }
                                 .then(if (isSelected) Modifier.border(2.dp, Color(0xFF78A9FF), RoundedCornerShape(9.dp)) else Modifier)
                                 .background(if (element.kind == "button") Color(0xFF263D63) else Color(0xFF242A35), RoundedCornerShape(9.dp))
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
-                            TextButton(onClick = { selectedId = element.id }) {
-                                Text(element.label, color = Color.White, maxLines = 1)
-                            }
+                            Text(element.label, color = Color.White, maxLines = 1)
                         }
                     }
                     if (elements.isEmpty()) {
@@ -188,7 +189,7 @@ private fun DragonStudioApp(
                         }) { Text("Eliminar") }
                     }
                 } else {
-                    Text("Selecciona un elemento del lienzo para editar su texto.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text("Selecciona o arrastra un elemento del lienzo para editar su texto.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
         }
