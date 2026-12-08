@@ -2,7 +2,7 @@
 
 Editor visual Android independiente para diseñar interfaces 2D destinadas a DragonLR.
 
-## Versión 0.3.0
+## Versión 0.4.0
 
 - Orientación horizontal y espacio de trabajo panorámico.
 - Lienzo táctil con botones, textos e imágenes arrastrables.
@@ -40,3 +40,13 @@ El formato JSON del editor no debe confundirse con un formato de configuración 
 3. Línea de tiempo por elemento con duración por fotograma.
 4. Catálogo de acciones comprobadas en DragonLR Optimization.
 5. Integración controlada con Launcher y overlay SELECT + START.
+
+
+### Editor 0.4.0
+
+- Interfaz horizontal reorganizada con dock de escena a la izquierda, lienzo 16:9 centrado e inspector a la derecha.
+- Paneles de escena e inspector plegables.
+- Selección múltiple básica, lista de nodos/capas y zoom del lienzo.
+- Historial básico de deshacer/rehacer para operaciones estructurales y desplazamientos.
+- Exportación ZIP con `project.json`, fuentes e imágenes empaquetadas en rutas relativas.
+- Modo inmersivo y pantalla completa.
