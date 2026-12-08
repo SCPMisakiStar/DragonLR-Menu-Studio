@@ -523,7 +523,7 @@ private fun DragonStudioApp(
                                 }
                             }
                         }
-                        elements.filter { it.visible && (layers.firstOrNull { layer -> layer.id == it.layerId }?.visible != false) }.forEach { element ->
+                        elements.filter { element -> element.visible && (layers.firstOrNull { layer -> layer.id == element.layerId }?.visible != false) }.forEach { element ->
                             var frameIndex by remember(element.id) { mutableIntStateOf(0) }
                             LaunchedEffect(element.id, element.frames, fps) {
                                 if (element.frames.size > 1) {
