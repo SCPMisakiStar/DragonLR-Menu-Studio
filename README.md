@@ -1,35 +1,42 @@
 # DragonLR Menu Studio
 
-Editor visual Android independiente para crear diseños de menús destinados a DragonLR.
+Editor visual Android independiente para diseñar interfaces 2D destinadas a DragonLR.
 
-## Estado: 0.1.0 — base inicial
+## Versión 0.5.0
 
-Incluye:
-- Aplicación Android nativa con Jetpack Compose.
-- Lienzo táctil con elementos arrastrables.
-- Creación de botones y textos.
-- Edición del texto de un elemento seleccionado.
-- Guardado y apertura local de un proyecto JSON.
-- Workflow de GitHub Actions para generar un APK de depuración.
+- Interfaz horizontal con lienzo, panel de escena/capas e inspector.
+- Creación y edición de botones, textos e imágenes.
+- Importación de imágenes JPG/PNG y fuentes TTF/OTF.
+- Máscaras visuales no destructivas para imágenes: contorno libre con puntos, manejadores Bézier e inversión de máscara.
+- Varias hitboxes independientes por elemento, con posición y dimensiones configurables.
+- Panel de capas con nombre editable, visibilidad, bloqueo y orden de apilamiento.
+- Agrupación de capas en carpetas y desagrupación.
+- Duplicación, eliminación y selección múltiple.
+- Cuadrícula, ajuste a cuadrícula, zoom, centrado y pantalla completa.
+- Vista previa de secuencias de imágenes con control de 1 a 60 FPS.
+- Guardado local y exportación ZIP con recursos y metadatos de editor.
+- Formato JSON de proyecto versión 4; la carga conserva compatibilidad con proyectos anteriores.
 
 ## Compilar
 
 Requiere JDK 17, Android SDK 35 y Gradle 8.9.
 
 ```bash
-gradle :app:assembleDebug
+gradle --no-daemon :app:assembleDebug
 ```
 
-El APK se genera en `app/build/outputs/apk/debug/app-debug.apk`.
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Formato inicial de proyecto
+## Formato e integración con DragonLR
 
-El archivo JSON usa el identificador de formato `dragonlr-menu` y versión 1. La integración con DragonLR Optimization todavía está pendiente; esta primera versión guarda proyectos locales y no modifica el juego.
+El JSON y el ZIP conservan máscaras, hitboxes, propiedades de capas y recursos. El ZIP es un paquete portable del editor.
 
-## Próximas etapas
+**DragonLR todavía no interpreta este formato directamente.** La integración del cargador y del runtime para Launcher y el overlay SELECT + START debe implementarse y probarse por separado en el repositorio del juego. Esta herramienta no modifica el menú nativo original.
 
-1. Importación de imágenes y fuentes.
-2. Vinculación de textos e imágenes en grupos.
-3. Línea de tiempo de animación por fotogramas.
-4. Catálogo de acciones compatibles con DragonLR.
-5. Exportación ZIP e integración con Launcher y overlay SELECT + START.
+## Controles principales
+
+- En el panel de capas, usa los iconos para mostrar/ocultar o bloquear/desbloquear; las flechas cambian el orden.
+- Activa Multi para seleccionar varias capas y agruparlas.
+- Selecciona una imagen y activa **Editar máscara Bézier**. Toca para añadir puntos y arrastra los anclajes o manejadores amarillos.
+- En Hitboxes, añade una o varias áreas y modifica X, Y, ancho y alto desde el inspector.
+- Guarda el proyecto JSON o expórtalo como ZIP para conservar los recursos y metadatos.
