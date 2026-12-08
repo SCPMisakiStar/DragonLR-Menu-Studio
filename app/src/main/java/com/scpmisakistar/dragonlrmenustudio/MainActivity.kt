@@ -55,6 +55,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.roundToInt
 
+private fun Boolean?.orFalse(): Boolean = this ?: false
+
 private class StudioLayer(val id: String, name: String, visible: Boolean = true, locked: Boolean = false, opacity: Float = 1f) {
     var name by mutableStateOf(name)
     var visible by mutableStateOf(visible)
@@ -523,7 +525,7 @@ private fun DragonStudioApp(
                                 }
                             }
                         }
-                        elements.filter { element -> element.visible && (layers.firstOrNull { layer -> layer.id == element.layerId }?.visible != false) }.forEach { element ->
+                        layers.flatMap { layer -> if (layer.visible) elements.filter { it.visible && it.layerId == layer.id } else emptyList() }.forEach { element ->
                             var frameIndex by remember(element.id) { mutableIntStateOf(0) }
                             LaunchedEffect(element.id, element.frames, fps) {
                                 if (element.frames.size > 1) {
@@ -704,7 +706,9 @@ private fun DragonStudioApp(
                             Text("Selecciona un nodo para editar.", fontSize = 11.sp)
                         } else {
                             Text(selected.kind.uppercase(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OutlinedTextField(selected.layerName, { selected.layerName = it }, label = { Text("Nombre de capa") },
+                            OutlinedButton(onClick = { selected.layerId = activeLayerId; status = "Elemento movido a ${layers.firstOrNull { it.id == activeLayerId }?.name ?: "capa activa"}" },
+                                modifier = Modifier.fillMaxWidth(), enabled = !layers.firstOrNull { it.id == selected.layerId }?.locked.orFalse()) { Text("Mover a capa activa") }
+                            OutlinedTextField(selected.layerName, { selected.layerName = it }, label = { Text("Nombre del elemento") },
                                 singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !selected.locked)
                             if (selected.kind != "image") {
                                 OutlinedTextField(selected.label, { selected.label = it }, label = { Text("Texto") },
@@ -806,7 +810,7 @@ private fun DragonStudioApp(
                                         selected.fontSize, selected.colorHex, null, selected.frames,
                                         selected.width, selected.height, selected.layerName + " copia",
                                         selected.visible, false, selected.folderName, selected.maskPoints.toList(),
-                                        selected.maskInverted, selected.hitboxes.toList()
+                                        selected.maskInverted, selected.hitboxes.toList(), layerId = selected.layerId
                                     )
                                     elements.add(copy); selectedId = copy.id; status = "Elemento duplicado"
                                 }, modifier = Modifier.weight(1f)) { Text("Duplicar") }
