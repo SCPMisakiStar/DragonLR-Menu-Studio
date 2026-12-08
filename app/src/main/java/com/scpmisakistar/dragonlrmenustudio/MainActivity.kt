@@ -1,6 +1,11 @@
 package com.scpmisakistar.dragonlrmenustudio
 
 import android.graphics.Typeface
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Canvas as NativeCanvas
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -88,9 +93,11 @@ private class StudioElement(
     maskPoints: List<MaskPoint> = emptyList(),
     maskInverted: Boolean = false,
     hitboxes: List<StudioHitbox> = emptyList(),
-    layerId: String = "layer-default"
+    layerId: String = "layer-default",
+    frameIndex: Int = 0
 ) {
     var layerId by mutableStateOf(layerId)
+    var frameIndex by mutableIntStateOf(frameIndex)
     var label by mutableStateOf(label)
     var x by mutableFloatStateOf(x)
     var y by mutableFloatStateOf(y)
@@ -206,7 +213,7 @@ class MainActivity : ComponentActivity() {
                 .put("x", item.x).put("y", item.y).put("imageUri", item.imageUri)
                 .put("fontPath", item.fontPath).put("fontSize", item.fontSize)
                 .put("color", item.colorHex).put("groupId", item.groupId).put("frames", frames)
-                .put("width", item.width).put("height", item.height).put("layerId", item.layerId).put("editor", item.editorMetadataJson()))
+                .put("width", item.width).put("height", item.height).put("layerId", item.layerId).put("frameIndex", item.frameIndex).put("editor", item.editorMetadataJson()))
         }
         root.put("elements", array)
         File(filesDir, "dragonlr-menu-project.json").writeText(root.toString(2))
@@ -246,7 +253,7 @@ class MainActivity : ComponentActivity() {
                             .put("x", item.x).put("y", item.y).put("imageUri", framePaths.optString(0).takeIf { it.isNotBlank() })
                             .put("fontPath", fontPath).put("fontSize", item.fontSize).put("color", item.colorHex)
                             .put("groupId", item.groupId).put("frames", framePaths).put("width", item.width).put("height", item.height)
-                            .put("layerId", item.layerId).put("editor", item.editorMetadataJson()))
+                            .put("layerId", item.layerId).put("frameIndex", item.frameIndex).put("editor", item.editorMetadataJson()))
                     }
                     root.put("elements", array)
                     zip.putNextEntry(ZipEntry("project.json"))
@@ -304,7 +311,8 @@ class MainActivity : ComponentActivity() {
                 maskPoints = maskPoints,
                 maskInverted = editor.optBoolean("maskInverted", false),
                 hitboxes = hitboxes,
-                layerId = obj.optString("layerId", "layer-default")
+                layerId = obj.optString("layerId", "layer-default"),
+                frameIndex = obj.optInt("frameIndex", 0)
             )
         }
         val layerJson = root.optJSONArray("layers") ?: JSONArray()
@@ -334,6 +342,8 @@ private fun DragonStudioApp(
     val elements = remember { mutableStateListOf<StudioElement>() }
     val layers = remember { mutableStateListOf(StudioLayer("layer-default", "Capa 1")) }
     var activeLayerId by remember { mutableStateOf("layer-default") }
+    val mergeLayerIds = remember { mutableStateListOf<String>() }
+    var animationPlaying by remember { mutableStateOf(true) }
     var projectName by remember { mutableStateOf("Mi primer menú") }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("Lienzo horizontal listo") }
@@ -355,7 +365,8 @@ private fun DragonStudioApp(
     fun cloneElement(e: StudioElement) = StudioElement(
         e.id, e.kind, e.label, e.x, e.y, e.imageUri, e.fontPath, e.fontSize, e.colorHex,
         e.groupId, e.frames.toList(), e.width, e.height, e.layerName, e.visible, e.locked,
-        e.folderName, e.maskPoints.toList(), e.maskInverted, e.hitboxes.toList(), layerId = e.layerId
+        e.folderName, e.maskPoints.toList(), e.maskInverted, e.hitboxes.toList(), layerId = e.layerId,
+        frameIndex = e.frameIndex
     )
     fun recordUndo() {
         undoStack.add(elements.map(::cloneElement))
@@ -413,6 +424,7 @@ private fun DragonStudioApp(
                                     activeLayerId = layers.first().id
                                     selectedId = null
                                     selectedIds.clear()
+                                    mergeLayerIds.clear()
                                     status = "Proyecto cargado"
                                 } else {
                                     status = "No hay proyecto guardado"
@@ -443,6 +455,9 @@ private fun DragonStudioApp(
                             val layer = layers[index]
                             val count = elements.count { it.layerId == layer.id }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = layer.id in mergeLayerIds,
+                                    onCheckedChange = { checked -> if (checked) { if (layer.id !in mergeLayerIds) mergeLayerIds.add(layer.id) } else mergeLayerIds.remove(layer.id) },
+                                    modifier = Modifier.size(28.dp))
                                 IconButton(onClick = { layer.visible = !layer.visible }, modifier = Modifier.size(26.dp)) {
                                     Icon(if (layer.visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, "Visibilidad", modifier = Modifier.size(15.dp))
                                 }
@@ -463,14 +478,114 @@ private fun DragonStudioApp(
                                     modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
                                 Text("Opacidad ${(layer.opacity*100).roundToInt()}%",fontSize=9.sp)
                                 Slider(value=layer.opacity,onValueChange={layer.opacity=it},valueRange=0f..1f)
-                                OutlinedButton(onClick={
-                                    if(layers.size > 1) {
-                                        val target=layers.firstOrNull{it.id!=layer.id}!!
-                                        elements.filter{it.layerId==layer.id}.forEach{it.layerId=target.id}
-                                        layers.remove(layer);activeLayerId=target.id;status="Contenido combinado"
-                                    }
-                                },enabled=layers.size>1,modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(2.dp)){Text("Combinar capa",fontSize=9.sp)}
                             }
+                        }
+                        Text("FUSIÓN DE CAPAS",fontSize=9.sp,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
+                        Text("Seleccionadas: ${mergeLayerIds.size}. Marca solo las capas que quieras unir.",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(onClick = {
+                            val chosen = layers.filter { it.id in mergeLayerIds }
+                            if (chosen.size < 2) {
+                                status = "Selecciona al menos dos capas para fusionar"
+                            } else if (chosen.any { !it.visible }) {
+                                status = "Activa la visibilidad de todas las capas seleccionadas antes de fusionar"
+                            } else if (canvasWidthPx < 1f || canvasHeightPx < 1f) {
+                                status = "El lienzo todavía no está listo"
+                            } else {
+                                runCatching {
+                                    val bitmap = Bitmap.createBitmap(canvasWidthPx.roundToInt().coerceAtLeast(1),
+                                        canvasHeightPx.roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                                    val nativeCanvas = NativeCanvas(bitmap)
+                                    val densityScale = density.density
+                                    chosen.forEach { sourceLayer ->
+                                        elements.filter { it.layerId == sourceLayer.id && it.visible }.forEach { item ->
+                                            val alpha = (sourceLayer.opacity.coerceIn(0f, 1f) * 255f).roundToInt()
+                                            val left = item.x
+                                            val top = item.y
+                                            val w = item.width * densityScale
+                                            val h = item.height * densityScale
+                                            val radius = 8f * densityScale
+                                            val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                                color = if (item.kind == "button") android.graphics.Color.rgb(38, 61, 99)
+                                                    else android.graphics.Color.rgb(32, 41, 56)
+                                                this.alpha = alpha
+                                                style = Paint.Style.FILL
+                                            }
+                                            nativeCanvas.drawRoundRect(RectF(left, top, left + w, top + h), radius, radius, backgroundPaint)
+                                            if (item.kind == "image") {
+                                                val source = item.frames.getOrNull(item.frameIndex.coerceIn(0, (item.frames.size - 1).coerceAtLeast(0)))
+                                                    ?: item.imageUri
+                                                val decoded = source?.let { uri ->
+                                                    context.contentResolver.openInputStream(Uri.parse(uri))?.use(BitmapFactory::decodeStream)
+                                                }
+                                                if (decoded != null) {
+                                                    val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.alpha = alpha }
+                                                    val inset = 4f * densityScale
+                                                    nativeCanvas.drawBitmap(decoded, null,
+                                                        RectF(left + inset, top + inset, left + w - inset, top + h - inset), imagePaint)
+                                                    decoded.recycle()
+                                                }
+                                            } else {
+                                                val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                                    color = runCatching { android.graphics.Color.parseColor(item.colorHex) }.getOrDefault(android.graphics.Color.WHITE)
+                                                    this.alpha = alpha
+                                                    textSize = item.fontSize * densityScale
+                                                    textAlign = Paint.Align.CENTER
+                                                    typeface = item.fontPath?.let { runCatching { Typeface.createFromFile(it) }.getOrNull() }
+                                                        ?: Typeface.DEFAULT
+                                                }
+                                                val availableWidth = (w - 14f * densityScale).coerceAtLeast(1f)
+                                                val words = item.label.split(Regex("\\s+"))
+                                                val lines = mutableListOf<String>()
+                                                var line = ""
+                                                words.forEach { word ->
+                                                    val candidate = if (line.isEmpty()) word else "$line $word"
+                                                    if (line.isNotEmpty() && textPaint.measureText(candidate) > availableWidth) {
+                                                        lines.add(line); line = word
+                                                    } else line = candidate
+                                                }
+                                                if (line.isNotEmpty()) lines.add(line)
+                                                val lineHeight = textPaint.textSize * 1.15f
+                                                val startY = top + h / 2f - (lines.size - 1) * lineHeight / 2f
+                                                lines.forEachIndexed { lineIndex, text ->
+                                                    nativeCanvas.drawText(text, left + w / 2f, startY + lineIndex * lineHeight, textPaint)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    val folder = File(context.filesDir, "merged_layers").apply { mkdirs() }
+                                    val output = File(folder, "merged_${System.currentTimeMillis()}.png")
+                                    output.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                                    bitmap.recycle()
+                                    val target = chosen.maxBy { layers.indexOf(it) }
+                                    val chosenIds = chosen.map { it.id }.toSet()
+                                    val merged = StudioElement(
+                                        java.util.UUID.randomUUID().toString(), "image", "Fusión de capas",
+                                        0f, 0f, imageUri = Uri.fromFile(output).toString(),
+                                        frames = listOf(Uri.fromFile(output).toString()),
+                                        width = (canvasWidthPx / density.density).coerceAtLeast(1f),
+                                        height = (canvasHeightPx / density.density).coerceAtLeast(1f),
+                                        layerId = target.id
+                                    )
+                                    elements.removeAll { it.layerId in chosenIds }
+                                    elements.add(merged)
+                                    layers.removeAll { it.id in chosenIds && it.id != target.id }
+                                    target.name = "Fusión (${chosen.size} capas)"
+                                    target.visible = true
+                                    target.locked = false
+                                    target.opacity = 1f
+                                    activeLayerId = target.id
+                                    selectedId = merged.id
+                                    selectedIds.clear()
+                                    selectedIds.add(merged.id)
+                                    mergeLayerIds.clear()
+                                    status = "Fusionadas ${chosen.size} capas en una imagen. Los originales ya no son editables por separado."
+                                }.onFailure { error ->
+                                    status = "No se pudo fusionar: ${error.message ?: "error desconocido"}"
+                                }
+                            }
+                        }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(3.dp),
+                            enabled = mergeLayerIds.size >= 2) {
+                            Text("Fusionar capas seleccionadas", fontSize = 10.sp)
                         }
                         Text("ELEMENTOS DE ESTA CAPA",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
                         elements.filter { it.layerId == activeLayerId }.forEach { node ->
@@ -526,14 +641,13 @@ private fun DragonStudioApp(
                             }
                         }
                         layers.flatMap { layer -> if (layer.visible) elements.filter { it.visible && it.layerId == layer.id } else emptyList() }.forEach { element ->
-                            var frameIndex by remember(element.id) { mutableIntStateOf(0) }
-                            LaunchedEffect(element.id, element.frames, fps) {
-                                if (element.frames.size > 1) {
+                            LaunchedEffect(element.id, element.frames, fps, animationPlaying) {
+                                if (element.frames.size > 1 && animationPlaying) {
                                     while (true) {
                                         delay(1000L / fps.coerceIn(1, 60))
-                                        frameIndex = (frameIndex + 1) % element.frames.size
+                                        element.frameIndex = (element.frameIndex + 1) % element.frames.size
                                     }
-                                } else frameIndex = 0
+                                } else if (element.frames.size <= 1) element.frameIndex = 0
                             }
                             val isSelected = element.id == selectedId
                             Box(
@@ -580,7 +694,7 @@ private fun DragonStudioApp(
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (element.kind == "image") {
-                                    val preview = element.frames.getOrNull(frameIndex) ?: element.imageUri
+                                    val preview = element.frames.getOrNull(element.frameIndex.coerceIn(0, (element.frames.size - 1).coerceAtLeast(0))) ?: element.imageUri
                                     AsyncImage(model = preview?.let(Uri::parse), contentDescription = element.label,
                                         modifier = Modifier.fillMaxSize().clip(PolygonMaskShape(element.maskPoints, element.maskInverted)))
                                     if (maskEditMode && isSelected) {
@@ -758,16 +872,31 @@ private fun DragonStudioApp(
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text("Limpiar", fontSize = 10.sp) }
                                 }
                                 if (maskEditMode) Text("Toca la imagen para añadir puntos. Arrastra los puntos turquesa o sus manejadores amarillos para ajustar curvas.", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Fotogramas: ${selected.frames.size}", fontSize = 12.sp)
+                                Text("Fotograma: ${if (selected.frames.isEmpty()) 0 else selected.frameIndex + 1} / ${selected.frames.size}", fontSize = 12.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedButton(onClick = { selected.frameIndex = (selected.frameIndex - 1).coerceAtLeast(0) },
+                                        enabled = selected.frames.size > 1 && selected.frameIndex > 0,
+                                        modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text("◀ Anterior", fontSize = 9.sp) }
+                                    OutlinedButton(onClick = { animationPlaying = !animationPlaying },
+                                        enabled = selected.frames.size > 1,
+                                        modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
+                                        Text(if (animationPlaying) "Pausar" else "Reproducir", fontSize = 9.sp)
+                                    }
+                                    OutlinedButton(onClick = { selected.frameIndex = (selected.frameIndex + 1).coerceAtMost(selected.frames.lastIndex) },
+                                        enabled = selected.frames.size > 1 && selected.frameIndex < selected.frames.lastIndex,
+                                        modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text("Siguiente ▶", fontSize = 9.sp) }
+                                }
                                 OutlinedButton(onClick = {
                                     onPickImage { uri ->
                                         selected.frames = selected.frames + uri
+                                        selected.frameIndex = selected.frames.lastIndex
                                         status = "Fotograma añadido a la animación"
                                     }
                                 }, modifier = Modifier.fillMaxWidth()) { Text("＋ Añadir fotograma") }
                                 OutlinedButton(onClick = {
                                     if (selected.frames.isNotEmpty()) {
                                         selected.frames = selected.frames.dropLast(1)
+                                        selected.frameIndex = selected.frameIndex.coerceIn(0, (selected.frames.size - 1).coerceAtLeast(0))
                                         status = "Último fotograma eliminado"
                                     }
                                 }, enabled = selected.frames.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
