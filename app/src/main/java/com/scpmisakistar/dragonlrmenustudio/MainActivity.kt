@@ -203,38 +203,6 @@ private fun DragonStudioApp(
         surface = Color(0xFF1A202B), onSurface = Color(0xFFE9EEF7)
     )) {
         Scaffold(
-            topBar = {
-                if (!canvasFullscreen) TopAppBar(
-                    title = {
-                        Column {
-                            Text("DragonLR Menu Studio", fontWeight = FontWeight.Bold)
-                            Text("EDITOR 2D · V0.3.0", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
-                    actions = {
-                        TextButton(onClick = {
-                            onLoad()?.let { (name, loadedFps, loaded) ->
-                                projectName = name
-                                fps = loadedFps.coerceIn(1, 60)
-                                elements.clear()
-                                elements.addAll(loaded)
-                                selectedId = null
-                                status = "Proyecto cargado"
-                            } ?: run { status = "No hay proyecto guardado" }
-                        }) { Text("Abrir") }
-                        IconButton(onClick = {
-                            onSave(projectName, fps, elements.toList())
-                            status = "Proyecto guardado en el dispositivo"
-                        }) { Icon(Icons.Default.Save, contentDescription = "Guardar") }
-                        IconButton(onClick = { canvasFullscreen = true }) {
-                            Icon(Icons.Default.Fullscreen, contentDescription = "Pantalla completa")
-                        }
-                        IconButton(onClick = { showClearDialog = true }, enabled = elements.isNotEmpty()) {
-                            Icon(Icons.Default.Delete, contentDescription = "Borrar todo", tint = Color(0xFFFF8585))
-                        }
-                    }
-                )
-            },
             bottomBar = {
                 if (!canvasFullscreen) Surface(tonalElevation = 3.dp) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -290,7 +258,7 @@ private fun DragonStudioApp(
                     }
 
                     BoxWithConstraints(
-                        Modifier.fillMaxWidth().weight(1f).aspectRatio(16f / 9f)
+                        Modifier.fillMaxWidth().weight(1f).aspectRatio(16f / 9f).graphicsLayer(scaleX=zoom,scaleY=zoom)
                             .background(Color(0xFF080B11), RoundedCornerShape(10.dp))
                             .border(1.dp, Color(0xFF354052), RoundedCornerShape(10.dp))
                     ) {
@@ -388,8 +356,8 @@ private fun DragonStudioApp(
                     }
                 }
 
-                if (!canvasFullscreen) Card(Modifier.weight(0.28f).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+                if (!canvasFullscreen) Card(Modifier.width(220.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(7.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         if (selected == null) {
