@@ -210,18 +210,19 @@ private fun DragonStudioApp(
                 )
             },
             bottomBar = {
-                Surface(tonalElevation = 3.dp) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(status, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!canvasFullscreen) Surface(tonalElevation = 3.dp) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(status, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.weight(1f))
-                        Text("${elements.size} elementos  ·  DragonLR 16:9", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                        Text("${elements.size} elementos · 16:9", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
                     }
                 }
-            }
+            },
+            contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { padding ->
-            Row(Modifier.fillMaxSize().padding(padding).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(if (canvasFullscreen) 1f else 0.72f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!canvasFullscreen) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         OutlinedTextField(projectName, { projectName = it }, label = { Text("Proyecto") },
                             singleLine = true, modifier = Modifier.weight(1f))
                         Button(onClick = {
