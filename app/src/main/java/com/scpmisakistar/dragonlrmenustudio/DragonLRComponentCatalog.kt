@@ -61,6 +61,101 @@ internal object DragonLRComponentCatalog {
             )
         ),
         DragonComponentReference(
+            id = "story-mode",
+            title = "Modo historia",
+            description = "Selección de sagas, lista de episodios, resultados y guardado. Cada pantalla tiene su propio ciclo de dibujo y entrada.",
+            status = "Menús nativos · varios módulos del overlay",
+            ranges = listOf(
+                DragonCodeRange("src/menu/menu_b_d.c", "142–339", "Inicialización de la selección de saga."),
+                DragonCodeRange("src/menu/menu_b_d.c", "353–735", "Dibujo, actualización y controles de selección."),
+                DragonCodeRange("src/menu/menu_c_c.c", "176–524", "Pantalla de resultados: dibujo, estado y entrada."),
+                DragonCodeRange("src/menu/menu_c_d.c", "21–114", "Flujo de guardado del modo historia.")
+            )
+        ),
+        DragonComponentReference(
+            id = "character-select",
+            title = "Selección de personajes",
+            description = "Selección de personaje, forma, escenario y música. Incluye carga asíncrona de retratos y fondos.",
+            status = "Menú nativo · película Flash y recursos cargados por separado",
+            ranges = listOf(
+                DragonCodeRange("src/menu/menu_c_e.c", "391–784", "Inicialización y carga de recursos."),
+                DragonCodeRange("src/menu/menu_c_e.c", "982–1391", "Dibujo de la selección."),
+                DragonCodeRange("src/menu/menu_c_e.c", "1392–2215", "Actualización y controles."),
+                DragonCodeRange("src/menu/menu_c_e.c", "2216–2364", "Ciclo de ejecución y transición.")
+            )
+        ),
+        DragonComponentReference(
+            id = "team-select",
+            title = "Selección de equipos",
+            description = "Selección de varios luchadores, coste DP, orden de equipo y escenario.",
+            status = "Menú nativo · comparte recursos y selección de personaje",
+            ranges = listOf(
+                DragonCodeRange("src/menu/menu_e_b.c", "470–910", "Inicialización, lista de equipo y recursos."),
+                DragonCodeRange("src/menu/menu_e_b.c", "911–1406", "Dibujo de la pantalla."),
+                DragonCodeRange("src/menu/menu_e_b.c", "1407–2228", "Actualización y controles."),
+                DragonCodeRange("src/menu/menu_e_b.c", "2229–2354", "Ciclo de ejecución.")
+            )
+        ),
+        DragonComponentReference(
+            id = "duel-menu",
+            title = "Menú de versus",
+            description = "Configuración del combate versus: reglas, opciones y valores previos al selector de personajes.",
+            status = "Menú nativo · configuración de combate",
+            ranges = listOf(
+                DragonCodeRange("src/menu/menu_g_c.c", "194–340", "Inicialización."),
+                DragonCodeRange("src/menu/menu_g_c.c", "341–571", "Dibujo y transiciones de placas."),
+                DragonCodeRange("src/menu/menu_g_c.c", "572–991", "Actualización, controles y confirmación."),
+                DragonCodeRange("src/menu/menu_g_c.c", "992–1046", "Ciclo de ejecución.")
+            )
+        ),
+        DragonComponentReference(
+            id = "training-menu",
+            title = "Menú de entrenamiento",
+            description = "Clases y lecciones, lista desplazable, cursores, placas e iconos de progreso.",
+            status = "Menú nativo · navegación de listas",
+            ranges = listOf(
+                DragonCodeRange("src/menu/menu_h_d.c", "106–328", "Dibujo de placas, listas, recorte y flechas."),
+                DragonCodeRange("src/menu/menu_h_d.c", "653–769", "Inicialización y recursos."),
+                DragonCodeRange("src/menu/menu_h_d.c", "770–958", "Actualización y estado."),
+                DragonCodeRange("src/menu/menu_h_d.c", "959–1352", "Controles, salida y ciclo de ejecución.")
+            )
+        ),
+        DragonComponentReference(
+            id = "tournament-menu",
+            title = "Menú de torneo",
+            description = "Selección de torneo, invitaciones, secuencia de avance y entrada a combates.",
+            status = "Menú nativo · modo Dragon World Tour",
+            ranges = listOf(
+                DragonCodeRange("src/menu/menu_j_b.c", "57–173", "Inicialización y recursos."),
+                DragonCodeRange("src/menu/menu_j_b.c", "174–342", "Dibujo y transiciones."),
+                DragonCodeRange("src/menu/menu_j_b.c", "343–801", "Actualización, controles y secuencias."),
+                DragonCodeRange("src/menu/menu_j_b.c", "802–862", "Ciclo de ejecución.")
+            )
+        ),
+        DragonComponentReference(
+            id = "shop",
+            title = "Tienda",
+            description = "Lista de artículos, estados de disponibilidad, selección de compra, ventanas y guía.",
+            status = "Menú nativo · Evolution Z",
+            ranges = listOf(
+                DragonCodeRange("src/menu/menu_v_d.c", "141–403", "Inicialización, recursos y estado de tienda."),
+                DragonCodeRange("src/menu/menu_v_d.c", "404–749", "Dibujo de listas, ventanas y placas."),
+                DragonCodeRange("src/menu/menu_v_d.c", "750–1298", "Actualización, entrada y secuencias."),
+                DragonCodeRange("src/menu/menu_v_d.c", "1299–1352", "Ciclo de ejecución.")
+            )
+        ),
+        DragonComponentReference(
+            id = "options",
+            title = "Opciones",
+            description = "Pantalla de ajustes, selección de valores, controles y presentación de texto inferior.",
+            status = "Menú nativo · modo 62",
+            ranges = listOf(
+                DragonCodeRange("src/menu/menu_x_c.c", "34–213", "Inicialización y lectura de entrada."),
+                DragonCodeRange("src/menu/menu_x_c.c", "1310–1978", "Dibujo de la pantalla de opciones."),
+                DragonCodeRange("src/menu/menu_x_c.c", "1979–2244", "Placas, marcas y textos de opciones.")
+            )
+        ),
+        DragonComponentReference(
             id = "menu-dispatcher",
             title = "Navegación entre menús",
             description = "Despachador central que decide qué pantalla se ejecuta según gProgress->mode. Permite identificar el destino real de cada opción.",
