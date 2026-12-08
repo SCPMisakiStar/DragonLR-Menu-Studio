@@ -63,6 +63,7 @@ private class StudioLayer(val id: String, name: String, visible: Boolean = true,
 }
 
 private data class ExportPayload(val name: String, val fps: Int, val elements: List<StudioElement>, val layers: List<StudioLayer>)
+private data class StudioProject(val name: String, val fps: Int, val elements: List<StudioElement>, val layers: List<StudioLayer>)
 
 private class StudioElement(
     val id: String,
@@ -260,7 +261,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun loadProject(): Triple<String, Int, List<StudioElement>>? = runCatching {
+    private fun loadProject(): StudioProject? = runCatching {
         val root = JSONObject(File(filesDir, "dragonlr-menu-project.json").readText())
         val array = root.getJSONArray("elements")
         val items = (0 until array.length()).map { i ->
@@ -304,7 +305,18 @@ class MainActivity : ComponentActivity() {
                 layerId = obj.optString("layerId", "layer-default")
             )
         }
-        Triple(root.optString("project", "Mi primer menú"), root.optInt("fps", 12), items)
+        val layerJson = root.optJSONArray("layers") ?: JSONArray()
+        val loadedLayers = (0 until layerJson.length()).map { index ->
+            val item = layerJson.getJSONObject(index)
+            StudioLayer(item.optString("id", "layer-$index"), item.optString("name", "Capa ${index + 1}"),
+                item.optBoolean("visible", true), item.optBoolean("locked", false), item.optDouble("opacity", 1.0).toFloat())
+        }.toMutableList()
+        if (loadedLayers.isEmpty()) {
+            val ids = items.map { it.layerId }.distinct()
+            if (ids.isEmpty()) loadedLayers.add(StudioLayer("layer-default", "Capa 1"))
+            else ids.forEachIndexed { index, id -> loadedLayers.add(StudioLayer(id, "Capa ${index + 1}")) }
+        }
+        StudioProject(root.optString("project", "Mi primer menú"), root.optInt("fps", 12), items, loadedLayers)
     }.getOrNull()
 }
 
@@ -312,7 +324,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun DragonStudioApp(
     onSave: (String, Int, List<StudioElement>, List<StudioLayer>) -> Unit,
-    onLoad: () -> Triple<String, Int, List<StudioElement>>?,
+    onLoad: () -> StudioProject?,
     onPickImage: (((String) -> Unit) -> Unit),
     onPickFont: (((String) -> Unit) -> Unit),
     onExport: (String, Int, List<StudioElement>, List<StudioLayer>) -> Unit
@@ -390,14 +402,12 @@ private fun DragonStudioApp(
                             TextButton(onClick = {
                                 val loaded = onLoad()
                                 if (loaded != null) {
-                                    projectName = loaded.first
-                                    fps = loaded.second.coerceIn(1, 60)
+                                    projectName = loaded.name
+                                    fps = loaded.fps.coerceIn(1, 60)
                                     elements.clear()
-                                    elements.addAll(loaded.third)
+                                    elements.addAll(loaded.elements)
                                     layers.clear()
-                                    val layerIds = loaded.third.map { it.layerId }.distinct()
-                                    if (layerIds.isEmpty()) layers.add(StudioLayer("layer-default", "Capa 1"))
-                                    else layerIds.forEachIndexed { index, id -> layers.add(StudioLayer(id, "Capa ${index + 1}")) }
+                                    layers.addAll(loaded.layers)
                                     activeLayerId = layers.first().id
                                     selectedId = null
                                     selectedIds.clear()
