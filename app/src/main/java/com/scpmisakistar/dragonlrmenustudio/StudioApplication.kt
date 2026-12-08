@@ -65,6 +65,7 @@ class StudioApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        // Persist the report before Android's default handler terminates the process.
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching { CrashReportStore.write(this, thread, error) }
             if (previousHandler != null) {
