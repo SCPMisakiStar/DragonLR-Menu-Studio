@@ -11,7 +11,11 @@ import androidx.compose.ui.geometry.Size
 
 internal data class MaskPoint(
     val x: Float,
-    val y: Float
+    val y: Float,
+    val inX: Float = x,
+    val inY: Float = y,
+    val outX: Float = x,
+    val outY: Float = y
 )
 
 internal data class StudioHitbox(
@@ -37,7 +41,15 @@ internal class PolygonMaskShape(
             path.addRect(Rect(0f, 0f, size.width, size.height))
         }
         path.moveTo(points.first().x * size.width, points.first().y * size.height)
-        points.drop(1).forEach { path.lineTo(it.x * size.width, it.y * size.height) }
+        points.indices.forEach { index ->
+            val current = points[index]
+            val next = points[(index + 1) % points.size]
+            path.cubicTo(
+                current.outX * size.width, current.outY * size.height,
+                next.inX * size.width, next.inY * size.height,
+                next.x * size.width, next.y * size.height
+            )
+        }
         path.close()
         return Outline.Generic(path)
     }
