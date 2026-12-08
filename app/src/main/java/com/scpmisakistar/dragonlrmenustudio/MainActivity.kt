@@ -408,12 +408,12 @@ private fun DragonStudioApp(
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!canvasFullscreen) Card(Modifier.width(160.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!canvasFullscreen) Card(Modifier.width(128.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(5.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         Text("DRAGONLR",fontSize=11.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
                         OutlinedTextField(projectName,{projectName=it},label={Text("Proyecto")},singleLine=true,
-                            modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
+                            modifier=Modifier.fillMaxWidth().height(48.dp),textStyle=MaterialTheme.typography.bodySmall)
                         Row {
                             TextButton(onClick = {
                                 val loaded = onLoad()
@@ -478,7 +478,7 @@ private fun DragonStudioApp(
                             }
                             if (activeLayerId == layer.id) {
                                 OutlinedTextField(layer.name,{layer.name=it},label={Text("Nombre de capa")},singleLine=true,
-                                    modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
+                                    modifier=Modifier.fillMaxWidth().height(48.dp),textStyle=MaterialTheme.typography.bodySmall)
                                 Text("Opacidad ${(layer.opacity*100).roundToInt()}%",fontSize=9.sp)
                                 Slider(value=layer.opacity,onValueChange={layer.opacity=it},valueRange=0f..1f)
                             }
@@ -896,9 +896,9 @@ private fun DragonStudioApp(
                     }
                 }
 
-                if (!canvasFullscreen) Card(Modifier.width(200.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!canvasFullscreen) Card(Modifier.width(172.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         if (multiSelectMode && selectedIds.size > 1) {
                             Text("${selectedIds.size} nodos seleccionados",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
@@ -912,10 +912,10 @@ private fun DragonStudioApp(
                             OutlinedButton(onClick = { selected.layerId = activeLayerId; status = "Elemento movido a ${layers.firstOrNull { it.id == activeLayerId }?.name ?: "capa activa"}" },
                                 modifier = Modifier.fillMaxWidth(), enabled = !layers.firstOrNull { it.id == selected.layerId }?.locked.orFalse()) { Text("Mover a capa activa") }
                             OutlinedTextField(selected.layerName, { selected.layerName = it }, label = { Text("Nombre del elemento") },
-                                singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !selected.locked)
+                                singleLine = true, modifier = Modifier.fillMaxWidth().height(48.dp), enabled = !selected.locked)
                             if (selected.kind != "image") {
                                 OutlinedTextField(selected.label, { selected.label = it }, label = { Text("Texto") },
-                                    singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !selected.locked)
+                                    singleLine = true, modifier = Modifier.fillMaxWidth().height(48.dp), enabled = !selected.locked)
                             }
                             Text("Ancho: ${selected.width.roundToInt()} dp", fontSize = 12.sp)
                             OutlinedTextField(
@@ -923,7 +923,7 @@ private fun DragonStudioApp(
                                 onValueChange = { value -> value.toIntOrNull()?.let { selected.width = it.coerceIn(1, 1000).toFloat() } },
                                 label = { Text("Ancho (1–1000 dp)") },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
                             )
                             Slider(value = selected.width.coerceIn(1f, 1000f), onValueChange = { selected.width = it.coerceIn(1f, 1000f) }, valueRange = 1f..1000f)
@@ -933,7 +933,7 @@ private fun DragonStudioApp(
                                 onValueChange = { value -> value.toIntOrNull()?.let { selected.height = it.coerceIn(1, 1000).toFloat() } },
                                 label = { Text("Alto (1–1000 dp)") },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
                             )
                             Slider(value = selected.height.coerceIn(1f, 1000f), onValueChange = { selected.height = it.coerceIn(1f, 1000f) }, valueRange = 1f..1000f)
