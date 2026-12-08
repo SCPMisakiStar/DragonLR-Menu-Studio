@@ -1,18 +1,21 @@
 # DragonLR Menu Studio
 
-Editor visual Android independiente para diseñar menús destinados a DragonLR.
+Editor visual Android independiente para diseñar interfaces 2D destinadas a DragonLR.
 
-## Versión 0.2.0
+## Versión 0.3.0
 
-- Orientación horizontal forzada para trabajar en formato panorámico.
+- Orientación horizontal y espacio de trabajo panorámico.
 - Lienzo táctil con botones, textos e imágenes arrastrables.
-- Importación de imágenes mediante el selector de archivos Android.
-- Importación de fuentes TTF/OTF para textos.
-- Inspector de texto: contenido, color HEX y tamaño.
-- Vinculación básica de dos elementos: al arrastrar uno, se mueve el grupo.
+- Importación de imágenes y fuentes TTF/OTF.
+- Inspector para editar texto, color HEX, tamaño de fuente y dimensiones.
+- Redimensionamiento de cada elemento desde el inspector.
+- Duplicar elementos y cambiar su orden de capas (frente/fondo).
+- Centrado rápido de elementos.
+- Cuadrícula visual opcional y ajuste a cuadrícula al soltar elementos.
+- Agrupación básica para mover elementos vinculados.
 - Línea de tiempo inicial con control de 1 a 60 FPS.
-- Imágenes con varios fotogramas y previsualización animada.
-- Guardado local del proyecto en JSON, versión de formato 2.
+- Añadir y quitar fotogramas de imágenes animadas.
+- Guardado local en JSON, formato de proyecto versión 3; puede abrir proyectos anteriores y asigna dimensiones predeterminadas cuando no existen.
 
 ## Compilar
 
@@ -26,12 +29,14 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Compatibilidad con DragonLR
 
-Esta versión es un editor independiente. Todavía no exporta un paquete de recursos listo para cargar en DragonLR Optimization; el formato de integración se definirá y probará en una siguiente fase. Los URI de imágenes guardados son referencias del dispositivo donde se creó el proyecto, por lo que el empaquetado portable de recursos también queda pendiente.
+Esta versión sigue siendo un editor independiente. Todavía no exporta un paquete portable listo para cargar en DragonLR Optimization ni se conecta al runtime del juego. Las imágenes se guardan como URI del dispositivo y las fuentes se guardan en el almacenamiento privado de la aplicación; el empaquetado de recursos para transferir proyectos entre dispositivos será una fase posterior.
 
-## Próximas mejoras
+El formato JSON del editor no debe confundirse con un formato de configuración ya soportado por DragonLR. La integración con Launcher y overlay SELECT + START requiere implementar y probar el cargador correspondiente en el juego.
 
-1. Empaquetado ZIP portable con imágenes y fuentes.
-2. Edición de grupos y alineación con guías.
-3. Fotogramas individuales, duración y curvas de animación.
-4. Catálogo de acciones reales de DragonLR.
-5. Exportación e integración con Launcher y overlay SELECT + START.
+## Siguientes etapas
+
+1. Exportación/importación de proyectos con recursos en un ZIP portable.
+2. Selección múltiple y administración de grupos.
+3. Línea de tiempo por elemento con duración por fotograma.
+4. Catálogo de acciones comprobadas en DragonLR Optimization.
+5. Integración controlada con Launcher y overlay SELECT + START.
