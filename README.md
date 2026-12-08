@@ -2,20 +2,20 @@
 
 Editor visual Android independiente para diseñar interfaces 2D destinadas a DragonLR.
 
-## Versión 0.4.0
+## Versión 0.5.0
 
-- Orientación horizontal y espacio de trabajo panorámico.
-- Lienzo táctil con botones, textos e imágenes arrastrables.
-- Importación de imágenes y fuentes TTF/OTF.
-- Inspector para editar texto, color HEX, tamaño de fuente y dimensiones.
-- Redimensionamiento de cada elemento desde el inspector.
-- Duplicar elementos y cambiar su orden de capas (frente/fondo).
-- Centrado rápido de elementos.
-- Cuadrícula visual opcional y ajuste a cuadrícula al soltar elementos.
-- Agrupación básica para mover elementos vinculados.
-- Línea de tiempo inicial con control de 1 a 60 FPS.
-- Añadir y quitar fotogramas de imágenes animadas.
-- Guardado local en JSON, formato de proyecto versión 3; puede abrir proyectos anteriores y asigna dimensiones predeterminadas cuando no existen.
+- Interfaz horizontal con lienzo, panel de escena/capas e inspector.
+- Creación y edición de botones, textos e imágenes.
+- Importación de imágenes JPG/PNG y fuentes TTF/OTF.
+- Máscaras visuales no destructivas para imágenes: contorno libre con puntos, manejadores Bézier e inversión de máscara.
+- Varias hitboxes independientes por elemento, con posición y dimensiones configurables.
+- Panel de capas con nombre editable, visibilidad, bloqueo y orden de apilamiento.
+- Agrupación de capas en carpetas y desagrupación.
+- Duplicación, eliminación y selección múltiple.
+- Cuadrícula, ajuste a cuadrícula, zoom, centrado y pantalla completa.
+- Vista previa de secuencias de imágenes con control de 1 a 60 FPS.
+- Guardado local y exportación ZIP con recursos y metadatos de editor.
+- Formato JSON de proyecto versión 4; la carga conserva compatibilidad con proyectos anteriores.
 
 ## Compilar
 
@@ -27,26 +27,16 @@ gradle --no-daemon :app:assembleDebug
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Compatibilidad con DragonLR
+## Formato e integración con DragonLR
 
-Esta versión sigue siendo un editor independiente. Todavía no exporta un paquete portable listo para cargar en DragonLR Optimization ni se conecta al runtime del juego. Las imágenes se guardan como URI del dispositivo y las fuentes se guardan en el almacenamiento privado de la aplicación; el empaquetado de recursos para transferir proyectos entre dispositivos será una fase posterior.
+El JSON y el ZIP conservan máscaras, hitboxes, propiedades de capas y recursos. El ZIP es un paquete portable del editor.
 
-El formato JSON del editor no debe confundirse con un formato de configuración ya soportado por DragonLR. La integración con Launcher y overlay SELECT + START requiere implementar y probar el cargador correspondiente en el juego.
+**DragonLR todavía no interpreta este formato directamente.** La integración del cargador y del runtime para Launcher y el overlay SELECT + START debe implementarse y probarse por separado en el repositorio del juego. Esta herramienta no modifica el menú nativo original.
 
-## Siguientes etapas
+## Controles principales
 
-1. Exportación/importación de proyectos con recursos en un ZIP portable.
-2. Selección múltiple y administración de grupos.
-3. Línea de tiempo por elemento con duración por fotograma.
-4. Catálogo de acciones comprobadas en DragonLR Optimization.
-5. Integración controlada con Launcher y overlay SELECT + START.
-
-
-### Editor 0.4.0
-
-- Interfaz horizontal reorganizada con dock de escena a la izquierda, lienzo 16:9 centrado e inspector a la derecha.
-- Paneles de escena e inspector plegables.
-- Selección múltiple básica, lista de nodos/capas y zoom del lienzo.
-- Historial básico de deshacer/rehacer para operaciones estructurales y desplazamientos.
-- Exportación ZIP con `project.json`, fuentes e imágenes empaquetadas en rutas relativas.
-- Modo inmersivo y pantalla completa.
+- En el panel de capas, usa los iconos para mostrar/ocultar o bloquear/desbloquear; las flechas cambian el orden.
+- Activa Multi para seleccionar varias capas y agruparlas.
+- Selecciona una imagen y activa **Editar máscara Bézier**. Toca para añadir puntos y arrastra los anclajes o manejadores amarillos.
+- En Hitboxes, añade una o varias áreas y modifica X, Y, ancho y alto desde el inspector.
+- Guarda el proyecto JSON o expórtalo como ZIP para conservar los recursos y metadatos.
