@@ -350,6 +350,10 @@ private fun DragonStudioApp(
     var selectedId by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("Lienzo horizontal listo") }
     var fps by remember { mutableIntStateOf(12) }
+    var leftPanel by remember { mutableStateOf("Proyecto") }
+    var leftMenuExpanded by remember { mutableStateOf(false) }
+    var inspectorPanel by remember { mutableStateOf("Objeto") }
+    var inspectorMenuExpanded by remember { mutableStateOf(false) }
     var showGrid by remember { mutableStateOf(true) }
     var snapToGrid by remember { mutableStateOf(true) }
     var canvasFullscreen by remember { mutableStateOf(false) }
@@ -411,6 +415,21 @@ private fun DragonStudioApp(
             Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!canvasFullscreen) Card(Modifier.width(128.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(5.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Box(Modifier.fillMaxWidth()) {
+                            TextButton(onClick = { leftMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(2.dp)) {
+                                Text("☰ $leftPanel", fontSize = 10.sp, maxLines = 1)
+                            }
+                            DropdownMenu(expanded = leftMenuExpanded, onDismissRequest = { leftMenuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Proyecto y nodos") }, onClick = {
+                                    leftPanel = "Proyecto"; leftMenuExpanded = false
+                                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp))
+                                DropdownMenuItem(text = { Text("Capas") }, onClick = {
+                                    leftPanel = "Capas"; leftMenuExpanded = false
+                                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp))
+                            }
+                        }
+                        if (leftPanel == "Proyecto") {
                         Text("DRAGONLR",fontSize=11.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
                         OutlinedTextField(projectName,{projectName=it},label={Text("Proyecto")},singleLine=true,
                             modifier=Modifier.fillMaxWidth().height(48.dp),textStyle=MaterialTheme.typography.bodySmall)
@@ -447,6 +466,8 @@ private fun DragonStudioApp(
                         OutlinedButton(onClick={recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"text","Texto nuevo",30f,90f,width=220f,height=52f,layerId=activeLayerId);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Texto",fontSize=10.sp)}
                         OutlinedButton(onClick={onPickImage{uri->recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"image","Imagen",40f,40f,imageUri=uri,frames=listOf(uri),width=140f,height=90f,layerId=activeLayerId);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)}},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Imagen",fontSize=10.sp)}
                         Divider(color=Color(0xFF343D4B))
+                        }
+                        if (leftPanel == "Capas") {
                         Text("CAPAS",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
                         OutlinedButton(onClick = {
                             val id = java.util.UUID.randomUUID().toString()
@@ -636,6 +657,7 @@ private fun DragonStudioApp(
                         OutlinedButton(onClick = {
                             selected?.let { node -> recordUndo(); node.folderName = null; status = "Capa retirada de la carpeta" }
                         }, enabled = selected?.folderName != null, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(3.dp)) { Text("Desagrupar capa", fontSize = 10.sp) }
+                        }
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -886,20 +908,29 @@ private fun DragonStudioApp(
                         if (elements.isEmpty()) Text("Añade botones, textos o imágenes. Arrástralos libremente.",
                             color = Color(0xFF8994A6), modifier = Modifier.align(Alignment.Center))
                     }
-                    if (!canvasFullscreen) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("ANIMACIÓN", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(8.dp))
-                        Text("FPS: $fps", fontSize = 12.sp)
-                        Slider(value = fps.toFloat(), onValueChange = { fps = it.roundToInt().coerceIn(1, 60) },
-                            valueRange = 1f..60f, modifier = Modifier.width(170.dp))
-                        Text("Fotogramas en el inspector", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+
                 }
 
                 if (!canvasFullscreen) Card(Modifier.width(172.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Box(Modifier.fillMaxWidth()) {
+                            TextButton(onClick = { inspectorMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(2.dp)) {
+                                Text("☰ $inspectorPanel", fontSize = 10.sp, maxLines = 1)
+                            }
+                            DropdownMenu(expanded = inspectorMenuExpanded, onDismissRequest = { inspectorMenuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Objeto y texto") }, onClick = {
+                                    inspectorPanel = "Objeto"; inspectorMenuExpanded = false
+                                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp))
+                                DropdownMenuItem(text = { Text("Animaciones") }, onClick = {
+                                    inspectorPanel = "Animación"; inspectorMenuExpanded = false
+                                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp))
+                                DropdownMenuItem(text = { Text("Avanzado") }, onClick = {
+                                    inspectorPanel = "Avanzado"; inspectorMenuExpanded = false
+                                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp))
+                            }
+                        }
                         if (multiSelectMode && selectedIds.size > 1) {
                             Text("${selectedIds.size} nodos seleccionados",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
                             OutlinedButton(onClick={recordUndo();elements.removeAll{it.id in selectedIds};selectedIds.clear();selectedId=null;status="Selección eliminada"},
@@ -908,6 +939,7 @@ private fun DragonStudioApp(
                         if (selected == null) {
                             Text("Selecciona un nodo para editar.", fontSize = 11.sp)
                         } else {
+                            if (inspectorPanel == "Objeto") {
                             Text(selected.kind.uppercase(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OutlinedButton(onClick = { selected.layerId = activeLayerId; status = "Elemento movido a ${layers.firstOrNull { it.id == activeLayerId }?.name ?: "capa activa"}" },
                                 modifier = Modifier.fillMaxWidth(), enabled = !layers.firstOrNull { it.id == selected.layerId }?.locked.orFalse()) { Text("Mover a capa activa") }
@@ -948,7 +980,8 @@ private fun DragonStudioApp(
                                     Text(if (selected.fontPath == null) "Importar fuente TTF/OTF" else "Cambiar fuente")
                                 }
                             }
-                            if (selected.kind == "image") {
+                            }
+                            if (inspectorPanel == "Animación" && selected.kind == "image") {
                                 FilterChip(selected = maskEditMode, onClick = { maskEditMode = !maskEditMode; status = if (maskEditMode) "Toca para añadir puntos; arrastra anclas y manejadores" else "Edición de máscara cerrada" },
                                     label = { Text(if (maskEditMode) "Terminar máscara" else "Editar máscara Bézier") })
                                 Text("Máscara: ${selected.maskPoints.size} puntos", fontSize = 11.sp)
@@ -998,6 +1031,8 @@ private fun DragonStudioApp(
                                     Text("Quitar último fotograma")
                                 }
                             }
+                            }
+                            if (inspectorPanel == "Avanzado") {
                             run {
                                 Divider()
                                 Text("HITBOXES", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -1026,6 +1061,8 @@ private fun DragonStudioApp(
                                 OutlinedTextField(selected.folderName.orEmpty(), { selected.folderName = it.takeIf(String::isNotBlank) },
                                     label = { Text("Carpeta de capa") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             }
+                            }
+                            if (inspectorPanel == "Objeto") {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(onClick = {
                                     val copy = StudioElement(
@@ -1082,6 +1119,14 @@ private fun DragonStudioApp(
                                 elements.removeAll { it.id == selected.id }; selectedId = null
                                 status = "Elemento eliminado"
                             }, modifier = Modifier.fillMaxWidth()) { Text("Eliminar elemento") }
+                            }
+                        }
+                        if (inspectorPanel == "Animación") {
+                            Text("Velocidad de reproducción: $fps FPS", fontSize = 11.sp)
+                            Slider(value = fps.toFloat(), onValueChange = { fps = it.roundToInt().coerceIn(1, 60) },
+                                valueRange = 1f..60f)
+                            if (selected == null) Text("Selecciona una imagen animada para editar sus fotogramas.",
+                                fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
