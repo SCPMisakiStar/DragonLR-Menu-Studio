@@ -552,25 +552,15 @@ private fun DragonStudioApp(
                                     val preview = element.frames.getOrNull(frameIndex) ?: element.imageUri
                                     AsyncImage(model = preview?.let(Uri::parse), contentDescription = element.label,
                                         modifier = Modifier.fillMaxSize().clip(PolygonMaskShape(element.maskPoints, element.maskInverted)))
-                                    if (showHitboxes && element.hitboxes.isNotEmpty()) {
-                                        Canvas(Modifier.fillMaxSize()) {
-                                            element.hitboxes.forEach { box ->
-                                                drawRect(Color(0xFFFFB74D),
-                                                    topLeft = Offset(box.x.dp.toPx(), box.y.dp.toPx()),
-                                                    size = androidx.compose.ui.geometry.Size(box.width.dp.toPx(), box.height.dp.toPx()),
-                                                    style = Stroke(width = 2.dp.toPx()))
-                                            }
-                                        }
-                                    }
                                     if (maskEditMode && isSelected) {
                                         var activeHandle by remember(element.id) { mutableStateOf<Pair<Int, Int>?>(null) }
                                         Canvas(Modifier.fillMaxSize()
                                             .pointerInput(element.id) {
                                                 detectTapGestures { point ->
-                                                    val added = MaskPoint(
-                                                        (point.x / size.width).coerceIn(0f, 1f),
-                                                        (point.y / size.height).coerceIn(0f, 1f)
-                                                    )
+                                                    val px = (point.x / size.width).coerceIn(0f, 1f)
+                                                    val py = (point.y / size.height).coerceIn(0f, 1f)
+                                                    val added = MaskPoint(px, py, (px - 0.04f).coerceIn(0f, 1f), py,
+                                                        (px + 0.04f).coerceIn(0f, 1f), py)
                                                     element.maskPoints = element.maskPoints + added
                                                 }
                                             }
@@ -646,6 +636,16 @@ private fun DragonStudioApp(
                                     }
                                     Text(element.label, color = textColor, fontSize = element.fontSize.sp,
                                         fontFamily = family, maxLines = 3)
+                                }
+                                if (showHitboxes && element.hitboxes.isNotEmpty()) {
+                                    Canvas(Modifier.fillMaxSize()) {
+                                        element.hitboxes.forEach { box ->
+                                            drawRect(Color(0xFFFFB74D),
+                                                topLeft = Offset(box.x.dp.toPx(), box.y.dp.toPx()),
+                                                size = androidx.compose.ui.geometry.Size(box.width.dp.toPx(), box.height.dp.toPx()),
+                                                style = Stroke(width = 2.dp.toPx()))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -747,7 +747,7 @@ private fun DragonStudioApp(
                                     Text("Quitar último fotograma")
                                 }
                             }
-                            if (selected.kind == "image") {
+                            run {
                                 Divider()
                                 Text("HITBOXES", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 OutlinedButton(onClick = {
