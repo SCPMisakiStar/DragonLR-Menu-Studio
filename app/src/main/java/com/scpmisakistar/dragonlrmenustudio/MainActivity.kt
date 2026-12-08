@@ -153,6 +153,9 @@ private fun DragonStudioApp(
     var fps by remember { mutableIntStateOf(12) }
     var showGrid by remember { mutableStateOf(true) }
     var snapToGrid by remember { mutableStateOf(true) }
+    var canvasWidthPx by remember { mutableFloatStateOf(0f) }
+    var canvasHeightPx by remember { mutableFloatStateOf(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val selected = elements.firstOrNull { it.id == selectedId }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -228,6 +231,7 @@ private fun DragonStudioApp(
                         val density = androidx.compose.ui.platform.LocalDensity.current
                         val maxW = with(density) { maxWidth.toPx() }
                         val maxH = with(density) { maxHeight.toPx() }
+                        LaunchedEffect(maxW, maxH) { canvasWidthPx = maxW; canvasHeightPx = maxH }
                         if (showGrid) {
                             Canvas(Modifier.fillMaxSize()) {
                                 val step = 24.dp.toPx()
@@ -381,9 +385,9 @@ private fun DragonStudioApp(
                                     }
                                 }, modifier = Modifier.weight(1f)) { Text("Al fondo") }
                                 OutlinedButton(onClick = {
-                                    selected.x = ((maxOf(0f, 600f - selected.width)) / 2f)
-                                    selected.y = ((maxOf(0f, 300f - selected.height)) / 2f)
-                                    status = "Elemento centrado aproximadamente"
+                                    selected.x = ((canvasWidthPx - with(density) { selected.width.dp.toPx() }) / 2f).coerceAtLeast(0f)
+                                    selected.y = ((canvasHeightPx - with(density) { selected.height.dp.toPx() }) / 2f).coerceAtLeast(0f)
+                                    status = "Elemento centrado en el lienzo"
                                 }, modifier = Modifier.weight(1f)) { Text("Centrar") }
                             }
                             OutlinedButton(onClick = {
