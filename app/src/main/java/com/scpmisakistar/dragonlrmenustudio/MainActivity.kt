@@ -40,6 +40,8 @@ import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.math.roundToInt
 
 private class StudioElement(
@@ -73,6 +75,7 @@ private class StudioElement(
 class MainActivity : ComponentActivity() {
     private var imageCallback: ((String) -> Unit)? = null
     private var fontCallback: ((String) -> Unit)? = null
+    private var exportPayload: Triple<String, Int, List<StudioElement>>? = null
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
@@ -91,6 +94,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val exportPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) exportPayload?.let { exportProject(uri, it.first, it.second, it.third) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -107,7 +114,11 @@ class MainActivity : ComponentActivity() {
                 onSave = { name, fps, elements -> saveProject(name, fps, elements) },
                 onLoad = { loadProject() },
                 onPickImage = { callback -> imageCallback = callback; imagePicker.launch(arrayOf("image/*")) },
-                onPickFont = { callback -> fontCallback = callback; fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) }
+                onPickFont = { callback -> fontCallback = callback; fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) },
+                onExport = { name, projectFps, items ->
+                    exportPayload = Triple(name, projectFps, items)
+                    exportPicker.launch("DragonLR_Menu_Export.zip")
+                }
             )
         }
     }
@@ -126,6 +137,55 @@ class MainActivity : ComponentActivity() {
         }
         root.put("elements", array)
         File(filesDir, "dragonlr-menu-project.json").writeText(root.toString(2))
+    }
+
+    private fun exportProject(uri: Uri, name: String, fps: Int, elements: List<StudioElement>) {
+        runCatching {
+            contentResolver.openOutputStream(uri)?.use { output ->
+                ZipOutputStream(output).use { zip ->
+                    val root = JSONObject().put("format", "dragonlr-menu").put("version", 3)
+                        .put("project", name).put("fps", fps)
+                    val array = JSONArray()
+                    elements.forEach { item ->
+                        val framePaths = JSONArray()
+                        val sources = item.frames.ifEmpty { listOfNotNull(item.imageUri) }
+                        sources.forEachIndexed { index, source ->
+                            val entryPath = "assets/images/${item.id}_${index}.bin"
+                            contentResolver.openInputStream(Uri.parse(source))?.use { input ->
+                                zip.putNextEntry(ZipEntry(entryPath))
+                                input.copyTo(zip)
+                                zip.closeEntry()
+                                framePaths.put(entryPath)
+                            }
+                        }
+                        var fontPath: String? = null
+                        item.fontPath?.let { source ->
+                            val file = File(source)
+                            if (file.exists()) {
+                                fontPath = "assets/fonts/${file.name}"
+                                zip.putNextEntry(ZipEntry(fontPath))
+                                file.inputStream().use { it.copyTo(zip) }
+                                zip.closeEntry()
+                            }
+                        }
+                        array.put(JSONObject().put("id", item.id).put("type", item.kind).put("text", item.label)
+                            .put("x", item.x).put("y", item.y).put("imageUri", framePaths.optString(0).takeIf { it.isNotBlank() })
+                            .put("fontPath", fontPath).put("fontSize", item.fontSize).put("color", item.colorHex)
+                            .put("groupId", item.groupId).put("frames", framePaths).put("width", item.width).put("height", item.height))
+                    }
+                    root.put("elements", array)
+                    zip.putNextEntry(ZipEntry("project.json"))
+                    zip.write(root.toString(2).toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                    zip.putNextEntry(ZipEntry("README.txt"))
+                    zip.write("DragonLR Menu Studio export. project.json uses relative assets paths.\n".toByteArray())
+                    zip.closeEntry()
+                }
+            } ?: error("No se pudo abrir el archivo de destino")
+            android.widget.Toast.makeText(this, "Proyecto exportado", android.widget.Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            android.widget.Toast.makeText(this, "Error al exportar: ${it.message}", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun loadProject(): Triple<String, Int, List<StudioElement>>? = runCatching {
@@ -157,7 +217,8 @@ private fun DragonStudioApp(
     onSave: (String, Int, List<StudioElement>) -> Unit,
     onLoad: () -> Triple<String, Int, List<StudioElement>>?,
     onPickImage: (((String) -> Unit) -> Unit),
-    onPickFont: (((String) -> Unit) -> Unit)
+    onPickFont: (((String) -> Unit) -> Unit),
+    onExport: (String, Int, List<StudioElement>) -> Unit
 ) {
     val elements = remember { mutableStateListOf<StudioElement>() }
     var projectName by remember { mutableStateOf("Mi primer menú") }
@@ -225,6 +286,7 @@ private fun DragonStudioApp(
                         Row {
                             TextButton(onClick={onLoad()?.let{(n,f,items)->projectName=n;fps=f.coerceIn(1,60);elements.clear();elements.addAll(items);selectedId=null;selectedIds.clear();status="Proyecto cargado"}?:run{status="No hay proyecto guardado"}){Text("Abrir",fontSize=10.sp)}
                             TextButton(onClick={onSave(projectName,fps,elements.toList());status="Guardado"}){Text("Guardar",fontSize=10.sp)}
+                            TextButton(onClick={onExport(projectName,fps,elements.toList())}){Text("ZIP",fontSize=10.sp)}
                         }
                         Row {
                             TextButton(onClick={undo()},enabled=undoStack.isNotEmpty()){Text("↶",fontSize=16.sp)}
