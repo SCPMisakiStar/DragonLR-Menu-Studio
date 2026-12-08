@@ -830,6 +830,58 @@ private fun DragonStudioApp(
                                         }
                                     }
                                 }
+
+                            if (isSelected && !maskEditMode && !deleteMode && !multiSelectMode &&
+                                !element.locked && layers.firstOrNull { it.id == element.layerId }?.locked != true) {
+                                val handles = listOf(
+                                    Triple(Alignment.TopStart, "top-left", (-6).dp to (-6).dp),
+                                    Triple(Alignment.TopCenter, "top", 0.dp to (-6).dp),
+                                    Triple(Alignment.TopEnd, "top-right", (-6).dp to (-6).dp),
+                                    Triple(Alignment.CenterStart, "left", (-6).dp to 0.dp),
+                                    Triple(Alignment.CenterEnd, "right", (-6).dp to 0.dp),
+                                    Triple(Alignment.BottomStart, "bottom-left", (-6).dp to (-6).dp),
+                                    Triple(Alignment.BottomCenter, "bottom", 0.dp to (-6).dp),
+                                    Triple(Alignment.BottomEnd, "bottom-right", (-6).dp to (-6).dp)
+                                )
+                                handles.forEach { (alignment, edge, handleOffset) ->
+                                    Box(
+                                        Modifier.align(alignment)
+                                            .offset(x = handleOffset.first, y = handleOffset.second)
+                                            .size(12.dp)
+                                            .zIndex(20f)
+                                            .background(Color(0xFF2F80ED), RoundedCornerShape(2.dp))
+                                            .border(1.dp, Color.White, RoundedCornerShape(2.dp))
+                                            .pointerInput(element.id, edge, density.density) {
+                                                detectDragGestures(
+                                                    onDragStart = { recordUndo() },
+                                                    onDrag = { change, drag ->
+                                                        change.consume()
+                                                        val dx = drag.x / density.density
+                                                        val dy = drag.y / density.density
+                                                        if (edge in listOf("left", "top-left", "bottom-left")) {
+                                                            val oldWidth = element.width
+                                                            element.width = (oldWidth - dx).coerceAtLeast(16f)
+                                                            element.x += (oldWidth - element.width) * density.density
+                                                        }
+                                                        if (edge in listOf("right", "top-right", "bottom-right")) {
+                                                            element.width = (element.width + dx).coerceAtLeast(16f)
+                                                        }
+                                                        if (edge in listOf("top", "top-left", "top-right")) {
+                                                            val oldHeight = element.height
+                                                            element.height = (oldHeight - dy).coerceAtLeast(16f)
+                                                            element.y += (oldHeight - element.height) * density.density
+                                                        }
+                                                        if (edge in listOf("bottom", "bottom-left", "bottom-right")) {
+                                                            element.height = (element.height + dy).coerceAtLeast(16f)
+                                                        }
+                                                    }
+                                                )
+                                            }
+                                    )
+                                }
+                            }
+                            }
+
                         }
                         if (elements.isEmpty()) Text("Añade botones, textos o imágenes. Arrástralos libremente.",
                             color = Color(0xFF8994A6), modifier = Modifier.align(Alignment.Center))
