@@ -171,6 +171,8 @@ private fun DragonStudioApp(
     var multiSelectMode by remember { mutableStateOf(false) }
     val selectedIds = remember { mutableStateListOf<String>() }
     var zoom by remember { mutableFloatStateOf(1f) }
+    var showLeftDock by remember { mutableStateOf(true) }
+    var showInspector by remember { mutableStateOf(true) }
     val undoStack = remember { mutableStateListOf<List<StudioElement>>() }
     val redoStack = remember { mutableStateListOf<List<StudioElement>>() }
     var canvasWidthPx by remember { mutableFloatStateOf(0f) }
@@ -215,7 +217,7 @@ private fun DragonStudioApp(
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { padding ->
             Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (!canvasFullscreen) Card(Modifier.width(150.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
+                if (!canvasFullscreen && showLeftDock) Card(Modifier.width(150.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         Text("DRAGONLR",fontSize=11.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
                         OutlinedTextField(projectName,{projectName=it},label={Text("Proyecto")},singleLine=true,
@@ -250,6 +252,8 @@ private fun DragonStudioApp(
                         FilterChip(selected=showGrid,onClick={showGrid=!showGrid},label={Text("Grid",fontSize=9.sp)},modifier=Modifier.height(27.dp))
                         FilterChip(selected=snapToGrid,onClick={snapToGrid=!snapToGrid},label={Text("Snap",fontSize=9.sp)},modifier=Modifier.height(27.dp))
                         FilterChip(selected=multiSelectMode,onClick={multiSelectMode=!multiSelectMode;selectedIds.clear();selectedId=null},label={Text("Multi",fontSize=9.sp)},modifier=Modifier.height(27.dp))
+                        TextButton(onClick={showLeftDock=!showLeftDock},contentPadding=PaddingValues(2.dp)){Text("Escena",fontSize=9.sp)}
+                        TextButton(onClick={showInspector=!showInspector},contentPadding=PaddingValues(2.dp)){Text("Inspector",fontSize=9.sp)}
                         Text("Zoom",fontSize=9.sp)
                         Slider(value=zoom,onValueChange={zoom=it},valueRange=0.5f..1.5f,modifier=Modifier.width(100.dp))
                         Text("${(zoom*100).roundToInt()}%",fontSize=9.sp)
@@ -365,7 +369,7 @@ private fun DragonStudioApp(
                     }
                 }
 
-                if (!canvasFullscreen) Card(Modifier.width(220.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
+                if (!canvasFullscreen && showInspector) Card(Modifier.width(220.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(7.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
