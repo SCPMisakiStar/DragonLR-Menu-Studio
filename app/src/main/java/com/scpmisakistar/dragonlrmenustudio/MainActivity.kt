@@ -361,6 +361,7 @@ private fun DragonStudioApp(
     var canvasWidthPx by remember { mutableFloatStateOf(0f) }
     var canvasHeightPx by remember { mutableFloatStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val selected = elements.firstOrNull { it.id == selectedId }
     fun cloneElement(e: StudioElement) = StudioElement(
         e.id, e.kind, e.label, e.x, e.y, e.imageUri, e.fontPath, e.fontSize, e.colorHex,
@@ -515,7 +516,7 @@ private fun DragonStudioApp(
                                                 val source = item.frames.getOrNull(item.frameIndex.coerceIn(0, (item.frames.size - 1).coerceAtLeast(0)))
                                                     ?: item.imageUri
                                                 val decoded = source?.let { uri ->
-                                                    context.contentResolver.openInputStream(Uri.parse(uri))?.use(BitmapFactory::decodeStream)
+                                                    context.contentResolver.openInputStream(Uri.parse(uri))?.use { input -> BitmapFactory.decodeStream(input) }
                                                 }
                                                 if (decoded != null) {
                                                     val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.alpha = alpha }
