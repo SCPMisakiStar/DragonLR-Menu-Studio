@@ -297,7 +297,15 @@ private fun DragonStudioApp(
                                     .size(width = element.width.dp, height = element.height.dp)
                                     .pointerInput(element.id, maxW, maxH, snapToGrid) {
                                         detectDragGestures(
-                                            onDragStart = { selectedId = element.id },
+                                            onDragStart = {
+                                                recordUndo()
+                                                if (multiSelectMode) {
+                                                    if (element.id in selectedIds) selectedIds.remove(element.id) else selectedIds.add(element.id)
+                                                    selectedId = element.id
+                                                } else {
+                                                    selectedIds.clear(); selectedIds.add(element.id); selectedId = element.id
+                                                }
+                                            },
                                             onDragEnd = {
                                                 if (snapToGrid) {
                                                     val groupId = element.groupId
@@ -311,7 +319,8 @@ private fun DragonStudioApp(
                                         ) { change, drag ->
                                             change.consume()
                                             val groupId = element.groupId
-                                            elements.filter { it.id == element.id || (groupId != null && it.groupId == groupId) }
+                                            val movingIds = if (multiSelectMode && selectedIds.isNotEmpty()) selectedIds.toSet() else setOf(element.id)
+                                            elements.filter { it.id in movingIds || (groupId != null && it.groupId == groupId) }
                                                 .forEach { peer ->
                                                     peer.x = (peer.x + drag.x).coerceIn(0f, (maxW - peer.width).coerceAtLeast(0f))
                                                     peer.y = (peer.y + drag.y).coerceIn(0f, (maxH - peer.height).coerceAtLeast(0f))
