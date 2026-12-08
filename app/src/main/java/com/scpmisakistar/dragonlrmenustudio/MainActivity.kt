@@ -3,6 +3,7 @@ package com.scpmisakistar.dragonlrmenustudio
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
@@ -89,6 +93,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        )
         setContent {
             DragonStudioApp(
                 onSave = { name, fps, elements -> saveProject(name, fps, elements) },
@@ -153,6 +165,8 @@ private fun DragonStudioApp(
     var fps by remember { mutableIntStateOf(12) }
     var showGrid by remember { mutableStateOf(true) }
     var snapToGrid by remember { mutableStateOf(true) }
+    var canvasFullscreen by remember { mutableStateOf(false) }
+    var showClearDialog by remember { mutableStateOf(false) }
     var canvasWidthPx by remember { mutableFloatStateOf(0f) }
     var canvasHeightPx by remember { mutableFloatStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -164,7 +178,7 @@ private fun DragonStudioApp(
     )) {
         Scaffold(
             topBar = {
-                TopAppBar(
+                if (!canvasFullscreen) TopAppBar(
                     title = {
                         Column {
                             Text("DragonLR Menu Studio", fontWeight = FontWeight.Bold)
@@ -186,6 +200,12 @@ private fun DragonStudioApp(
                             onSave(projectName, fps, elements.toList())
                             status = "Proyecto guardado en el dispositivo"
                         }) { Icon(Icons.Default.Save, contentDescription = "Guardar") }
+                        IconButton(onClick = { canvasFullscreen = true }) {
+                            Icon(Icons.Default.Fullscreen, contentDescription = "Pantalla completa")
+                        }
+                        IconButton(onClick = { showClearDialog = true }, enabled = elements.isNotEmpty()) {
+                            Icon(Icons.Default.Delete, contentDescription = "Borrar todo", tint = Color(0xFFFF8585))
+                        }
                     }
                 )
             },
@@ -200,7 +220,7 @@ private fun DragonStudioApp(
             }
         ) { padding ->
             Row(Modifier.fillMaxSize().padding(padding).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(0.72f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(if (canvasFullscreen) 1f else 0.72f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(projectName, { projectName = it }, label = { Text("Proyecto") },
                             singleLine = true, modifier = Modifier.weight(1f))
@@ -224,9 +244,9 @@ private fun DragonStudioApp(
                     }
 
                     BoxWithConstraints(
-                        Modifier.fillMaxWidth().weight(1f)
-                            .background(Color(0xFF080B11), RoundedCornerShape(12.dp))
-                            .border(1.dp, Color(0xFF354052), RoundedCornerShape(12.dp))
+                        Modifier.fillMaxWidth().weight(1f).aspectRatio(16f / 9f)
+                            .background(Color(0xFF080B11), RoundedCornerShape(10.dp))
+                            .border(1.dp, Color(0xFF354052), RoundedCornerShape(10.dp))
                     ) {
                         val density = androidx.compose.ui.platform.LocalDensity.current
                         val maxW = with(density) { maxWidth.toPx() }
@@ -305,8 +325,14 @@ private fun DragonStudioApp(
                         }
                         if (elements.isEmpty()) Text("Añade botones, textos o imágenes. Arrástralos libremente.",
                             color = Color(0xFF8994A6), modifier = Modifier.align(Alignment.Center))
+                        if (canvasFullscreen) {
+                            FilledIconButton(onClick = { canvasFullscreen = false },
+                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                                Icon(Icons.Default.FullscreenExit, contentDescription = "Salir de pantalla completa")
+                            }
+                        }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!canvasFullscreen) Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("ANIMACIÓN", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(8.dp))
                         Text("FPS: $fps", fontSize = 12.sp)
@@ -316,7 +342,7 @@ private fun DragonStudioApp(
                     }
                 }
 
-                Card(Modifier.weight(0.28f).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
+                if (!canvasFullscreen) Card(Modifier.weight(0.28f).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -411,6 +437,24 @@ private fun DragonStudioApp(
                     }
                 }
             }
+        }
+        if (showClearDialog) {
+            AlertDialog(
+                onDismissRequest = { showClearDialog = false },
+                title = { Text("Borrar todos los elementos") },
+                text = { Text("Se eliminarán todos los elementos del lienzo actual. Esta acción no se puede deshacer.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        elements.clear()
+                        selectedId = null
+                        showClearDialog = false
+                        status = "Lienzo vacío"
+                    }) { Text("Borrar todo", color = Color(0xFFFF8585)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearDialog = false }) { Text("Cancelar") }
+                }
+            )
         }
     }
 }
