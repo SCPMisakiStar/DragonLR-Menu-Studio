@@ -200,7 +200,7 @@ class MainActivity : ComponentActivity() {
         runCatching {
             contentResolver.openOutputStream(uri)?.use { output ->
                 ZipOutputStream(output).use { zip ->
-                    val root = JSONObject().put("format", "dragonlr-menu").put("version", 3)
+                    val root = JSONObject().put("format", "dragonlr-menu").put("version", 4)
                         .put("project", name).put("fps", fps)
                     val array = JSONArray()
                     elements.forEach { item ->
@@ -228,7 +228,8 @@ class MainActivity : ComponentActivity() {
                         array.put(JSONObject().put("id", item.id).put("type", item.kind).put("text", item.label)
                             .put("x", item.x).put("y", item.y).put("imageUri", framePaths.optString(0).takeIf { it.isNotBlank() })
                             .put("fontPath", fontPath).put("fontSize", item.fontSize).put("color", item.colorHex)
-                            .put("groupId", item.groupId).put("frames", framePaths).put("width", item.width).put("height", item.height))
+                            .put("groupId", item.groupId).put("frames", framePaths).put("width", item.width).put("height", item.height)
+                            .put("editor", item.editorMetadataJson()))
                     }
                     root.put("elements", array)
                     zip.putNextEntry(ZipEntry("project.json"))
