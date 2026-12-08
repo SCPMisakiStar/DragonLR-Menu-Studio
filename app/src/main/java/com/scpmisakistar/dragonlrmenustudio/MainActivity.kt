@@ -878,7 +878,7 @@ private fun DragonStudioApp(
                                 if (maskEditMode) Text("Toca la imagen para añadir puntos. Arrastra los puntos turquesa o sus manejadores amarillos para ajustar curvas.", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("Fotograma: ${if (selected.frames.isEmpty()) 0 else selected.frameIndex + 1} / ${selected.frames.size}", fontSize = 12.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    OutlinedButton(onClick = { selected.frameIndex = (selected.frameIndex - 1).coerceAtLeast(0) },
+                                    OutlinedButton(onClick = { animationPlaying = false; selected.frameIndex = (selected.frameIndex - 1).coerceAtLeast(0) },
                                         enabled = selected.frames.size > 1 && selected.frameIndex > 0,
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text("◀ Anterior", fontSize = 9.sp) }
                                     OutlinedButton(onClick = { animationPlaying = !animationPlaying },
@@ -886,9 +886,15 @@ private fun DragonStudioApp(
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
                                         Text(if (animationPlaying) "Pausar" else "Reproducir", fontSize = 9.sp)
                                     }
-                                    OutlinedButton(onClick = { selected.frameIndex = (selected.frameIndex + 1).coerceAtMost(selected.frames.lastIndex) },
+                                    OutlinedButton(onClick = { animationPlaying = false; selected.frameIndex = (selected.frameIndex + 1).coerceAtMost(selected.frames.lastIndex) },
                                         enabled = selected.frames.size > 1 && selected.frameIndex < selected.frames.lastIndex,
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text("Siguiente ▶", fontSize = 9.sp) }
+                                }
+                                if (selected.frames.size > 1) {
+                                    Slider(value = selected.frameIndex.coerceIn(0, selected.frames.lastIndex).toFloat(),
+                                        onValueChange = { value -> animationPlaying = false; selected.frameIndex = value.roundToInt().coerceIn(0, selected.frames.lastIndex) },
+                                        valueRange = 0f..selected.frames.lastIndex.toFloat(),
+                                        steps = (selected.frames.size - 2).coerceAtLeast(0))
                                 }
                                 OutlinedButton(onClick = {
                                     onPickImage { uri ->
