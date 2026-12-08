@@ -34,7 +34,9 @@ internal object DragonLRComponentCatalog {
                 DragonCodeRange("src/menu/menu_a.c", "283–438", "Dibuja placas, iconos, fondo y elementos visibles."),
                 DragonCodeRange("src/menu/menu_a.c", "450–486", "Actualiza el estado y resuelve la opción seleccionada."),
                 DragonCodeRange("src/menu/menu_a.c", "487–616", "Procesa la navegación y la confirmación del usuario."),
-                DragonCodeRange("include/menu/menu_a.h", "170–225", "Estructura MainMenu: cursor, lista, cantidad de elementos y estado.")
+                DragonCodeRange("include/menu/menu_a.h", "181–213", "Estructura MainMenu: cursor, lista, cantidad de elementos y estado."),
+                DragonCodeRange("include/menu/menu_a.h", "98–106, 143–144", "API de clips Flash para avanzar, dibujar, cambiar textura/UV, visibilidad, alfa y color."),
+                DragonCodeRange("docs/port/menus.md", "20–68", "Explica cómo se construyen las placas nativas, etiquetas, iconos y opciones.")
             )
         ),
         DragonComponentReference(
