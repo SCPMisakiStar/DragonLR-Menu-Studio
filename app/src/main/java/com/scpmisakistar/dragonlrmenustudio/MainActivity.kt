@@ -369,8 +369,13 @@ private fun DragonStudioApp(
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(7.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        if (multiSelectMode && selectedIds.size > 1) {
+                            Text("${selectedIds.size} nodos seleccionados",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
+                            OutlinedButton(onClick={recordUndo();elements.removeAll{it.id in selectedIds};selectedIds.clear();selectedId=null;status="Selección eliminada"},
+                                modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("Eliminar selección",fontSize=10.sp)}
+                        }
                         if (selected == null) {
-                            Text("Selecciona un elemento del lienzo para editar sus propiedades.", fontSize = 12.sp)
+                            Text("Selecciona un nodo para editar.", fontSize = 11.sp)
                         } else {
                             Text(selected.kind.uppercase(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OutlinedTextField(selected.label, { selected.label = it }, label = { Text("Texto / nombre") },
@@ -440,6 +445,7 @@ private fun DragonStudioApp(
                                 }, modifier = Modifier.weight(1f)) { Text("Centrar") }
                             }
                             OutlinedButton(onClick = {
+                                recordUndo()
                                 val other = elements.firstOrNull { it.id != selected.id }
                                 if (other == null) status = "Añade otro elemento para crear un grupo"
                                 else {
