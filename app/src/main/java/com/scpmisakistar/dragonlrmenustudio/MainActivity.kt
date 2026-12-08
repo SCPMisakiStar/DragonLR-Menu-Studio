@@ -30,7 +30,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -379,22 +378,6 @@ private fun DragonStudioApp(
                             Box(
                                 Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
                                     .size(width = element.width.dp, height = element.height.dp)
-                                    .pointerInput(element.id, deleteMode, multiSelectMode) {
-                                        detectTapGestures {
-                                            if(deleteMode){
-                                                recordUndo()
-                                                elements.remove(element)
-                                                selectedIds.remove(element.id)
-                                                if(selectedId==element.id) selectedId=null
-                                                status="Elemento eliminado"
-                                                deleteMode=false
-                                            } else {
-                                                selectedId=element.id
-                                                if(multiSelectMode){if(element.id in selectedIds)selectedIds.remove(element.id)else selectedIds.add(element.id)}
-                                                else {selectedIds.clear();selectedIds.add(element.id)}
-                                            }
-                                        }
-                                    }
                                     .pointerInput(element.id, maxW, maxH, snapToGrid, deleteMode) {
                                         detectDragGestures(
                                             onDragStart = {
