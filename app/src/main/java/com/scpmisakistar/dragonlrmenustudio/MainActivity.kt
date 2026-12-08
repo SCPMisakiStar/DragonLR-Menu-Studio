@@ -1087,7 +1087,7 @@ private fun DragonStudioApp(
                                 OutlinedButton(onClick = {
                                     val index = elements.indexOfFirst { it.id == selected!!.id }
                                     if (index > 0) {
-                                        elements.removeAt(index); elements.add(0, selected)
+                                        elements.removeAt(index); elements.add(0, selected!!)
                                         status = "Capa al fondo"
                                     }
                                 }, modifier = Modifier.weight(1f)) { Text("Al fondo") }
@@ -1144,5 +1144,4 @@ private fun DragonStudioApp(
             }
         }
     }
-}
 }
