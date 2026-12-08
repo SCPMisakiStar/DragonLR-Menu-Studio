@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -228,7 +229,7 @@ private fun DragonStudioApp(
     var showGrid by remember { mutableStateOf(true) }
     var snapToGrid by remember { mutableStateOf(true) }
     var canvasFullscreen by remember { mutableStateOf(false) }
-    var showClearDialog by remember { mutableStateOf(false) }
+    var deleteMode by remember { mutableStateOf(false) }
     var multiSelectMode by remember { mutableStateOf(false) }
     val selectedIds = remember { mutableStateListOf<String>() }
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -304,7 +305,7 @@ private fun DragonStudioApp(
                         Row {
                             TextButton(onClick={undo()},enabled=undoStack.isNotEmpty()){Text("↶",fontSize=16.sp)}
                             TextButton(onClick={redo()},enabled=redoStack.isNotEmpty()){Text("↷",fontSize=16.sp)}
-                            IconButton(onClick={showClearDialog=true},enabled=elements.isNotEmpty(),modifier=Modifier.size(34.dp)){Icon(Icons.Default.Delete,"Borrar todo",tint=Color(0xFFFF8585))}
+                            FilterChip(selected=deleteMode,onClick={deleteMode=!deleteMode;selectedId=null;selectedIds.clear();status=if(deleteMode)"Modo borrar desactivado" else "Toca un elemento para borrarlo"},label={Text(if(deleteMode)"Cancelar borrar" else "Borrar elemento",fontSize=9.sp)},modifier=Modifier.height(30.dp))
                         }
                         Divider(color=Color(0xFF343D4B))
                         Text("NODOS",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
@@ -314,7 +315,10 @@ private fun DragonStudioApp(
                         Divider(color=Color(0xFF343D4B))
                         Text("ESCENA / CAPAS",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
                         elements.asReversed().forEach { node ->
-                            TextButton(onClick={selectedId=node.id;if(multiSelectMode){if(node.id in selectedIds)selectedIds.remove(node.id)else selectedIds.add(node.id)}else{selectedIds.clear();selectedIds.add(node.id)}},
+                            TextButton(onClick={
+                                if(deleteMode){recordUndo();elements.remove(node);selectedIds.remove(node.id);if(selectedId==node.id)selectedId=null;status="Elemento eliminado";deleteMode=false}
+                                else {selectedId=node.id;if(multiSelectMode){if(node.id in selectedIds)selectedIds.remove(node.id)else selectedIds.add(node.id)}else{selectedIds.clear();selectedIds.add(node.id)}}
+                            },
                                 modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(horizontal=2.dp,vertical=0.dp)){
                                 Text((if(node.id==selectedId)"▸ " else "  ")+node.kind.uppercase()+" · "+node.label,fontSize=9.sp,maxLines=1,
                                     color=if(node.id==selectedId)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
@@ -337,8 +341,9 @@ private fun DragonStudioApp(
                     }
 
                     BoxWithConstraints(
-                        Modifier.fillMaxWidth().weight(1f).aspectRatio(16f / 9f).graphicsLayer(scaleX=zoom,scaleY=zoom)
-                            .background(Color(0xFF080B11), RoundedCornerShape(10.dp))
+                        (if(canvasFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().weight(1f).aspectRatio(16f / 9f))
+                            .graphicsLayer(scaleX=if(canvasFullscreen)1f else zoom,scaleY=if(canvasFullscreen)1f else zoom)
+                            .background(Color(0xFF080B11), RoundedCornerShape(if(canvasFullscreen)0.dp else 10.dp))
                             .border(1.dp, Color(0xFF354052), RoundedCornerShape(10.dp))
                     ) {
                         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -374,9 +379,26 @@ private fun DragonStudioApp(
                             Box(
                                 Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
                                     .size(width = element.width.dp, height = element.height.dp)
-                                    .pointerInput(element.id, maxW, maxH, snapToGrid) {
+                                    .pointerInput(element.id, deleteMode, multiSelectMode) {
+                                        detectTapGestures {
+                                            if(deleteMode){
+                                                recordUndo()
+                                                elements.remove(element)
+                                                selectedIds.remove(element.id)
+                                                if(selectedId==element.id) selectedId=null
+                                                status="Elemento eliminado"
+                                                deleteMode=false
+                                            } else {
+                                                selectedId=element.id
+                                                if(multiSelectMode){if(element.id in selectedIds)selectedIds.remove(element.id)else selectedIds.add(element.id)}
+                                                else {selectedIds.clear();selectedIds.add(element.id)}
+                                            }
+                                        }
+                                    }
+                                    .pointerInput(element.id, maxW, maxH, snapToGrid, deleteMode) {
                                         detectDragGestures(
                                             onDragStart = {
+                                                if(deleteMode) return@detectDragGestures
                                                 recordUndo()
                                                 if (multiSelectMode) {
                                                     if (element.id in selectedIds) selectedIds.remove(element.id) else selectedIds.add(element.id)
@@ -396,6 +418,7 @@ private fun DragonStudioApp(
                                                 }
                                             }
                                         ) { change, drag ->
+                                            if(deleteMode) return@detectDragGestures
                                             change.consume()
                                             val groupId = element.groupId
                                             val movingIds = if (multiSelectMode && selectedIds.isNotEmpty()) selectedIds.toSet() else setOf(element.id)
@@ -429,8 +452,8 @@ private fun DragonStudioApp(
                             color = Color(0xFF8994A6), modifier = Modifier.align(Alignment.Center))
                         if (canvasFullscreen) {
                             FilledIconButton(onClick = { canvasFullscreen = false },
-                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                                Icon(Icons.Default.FullscreenExit, contentDescription = "Salir de pantalla completa")
+                                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(48.dp)) {
+                                Icon(Icons.Default.FullscreenExit, contentDescription = "Volver al editor")
                             }
                         }
                     }
@@ -545,24 +568,6 @@ private fun DragonStudioApp(
                     }
                 }
             }
-        }
-        if (showClearDialog) {
-            AlertDialog(
-                onDismissRequest = { showClearDialog = false },
-                title = { Text("Borrar todos los elementos") },
-                text = { Text("Se eliminarán todos los elementos del lienzo actual. Esta acción no se puede deshacer.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        elements.clear()
-                        selectedId = null
-                        showClearDialog = false
-                        status = "Lienzo vacío"
-                    }) { Text("Borrar todo", color = Color(0xFFFF8585)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showClearDialog = false }) { Text("Cancelar") }
-                }
-            )
         }
     }
 }
