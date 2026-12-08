@@ -354,6 +354,7 @@ private fun DragonStudioApp(
     var leftMenuExpanded by remember { mutableStateOf(false) }
     var inspectorPanel by remember { mutableStateOf("Objeto") }
     var inspectorMenuExpanded by remember { mutableStateOf(false) }
+    var selectedDragonRefId by remember { mutableStateOf("main-menu") }
     var showGrid by remember { mutableStateOf(true) }
     var snapToGrid by remember { mutableStateOf(true) }
     var canvasFullscreen by remember { mutableStateOf(false) }
