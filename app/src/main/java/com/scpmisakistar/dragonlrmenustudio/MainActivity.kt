@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -21,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
@@ -46,17 +48,21 @@ private class StudioElement(
     fontSize: Float = 22f,
     colorHex: String = "#FFFFFF",
     groupId: String? = null,
-    frames: List<String> = emptyList()
+    frames: List<String> = emptyList(),
+    width: Float = 180f,
+    height: Float = 56f
 ) {
     var label by mutableStateOf(label)
-    var x by mutableStateOf(x)
-    var y by mutableStateOf(y)
+    var x by mutableFloatStateOf(x)
+    var y by mutableFloatStateOf(y)
     var imageUri by mutableStateOf(imageUri)
     var fontPath by mutableStateOf(fontPath)
     var fontSize by mutableFloatStateOf(fontSize)
     var colorHex by mutableStateOf(colorHex)
     var groupId by mutableStateOf(groupId)
     var frames by mutableStateOf(frames)
+    var width by mutableFloatStateOf(width)
+    var height by mutableFloatStateOf(height)
 }
 
 class MainActivity : ComponentActivity() {
@@ -94,7 +100,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saveProject(name: String, fps: Int, elements: List<StudioElement>) {
-        val root = JSONObject().put("format", "dragonlr-menu").put("version", 2)
+        val root = JSONObject().put("format", "dragonlr-menu").put("version", 3)
             .put("project", name).put("fps", fps)
         val array = JSONArray()
         elements.forEach { item ->
@@ -102,7 +108,8 @@ class MainActivity : ComponentActivity() {
             array.put(JSONObject().put("id", item.id).put("type", item.kind).put("text", item.label)
                 .put("x", item.x).put("y", item.y).put("imageUri", item.imageUri)
                 .put("fontPath", item.fontPath).put("fontSize", item.fontSize)
-                .put("color", item.colorHex).put("groupId", item.groupId).put("frames", frames))
+                .put("color", item.colorHex).put("groupId", item.groupId).put("frames", frames)
+                .put("width", item.width).put("height", item.height))
         }
         root.put("elements", array)
         File(filesDir, "dragonlr-menu-project.json").writeText(root.toString(2))
@@ -115,12 +122,17 @@ class MainActivity : ComponentActivity() {
             val obj = array.getJSONObject(i)
             val framesJson = obj.optJSONArray("frames") ?: JSONArray()
             val frames = (0 until framesJson.length()).map { framesJson.getString(it) }
-            StudioElement(obj.getString("id"), obj.getString("type"), obj.optString("text"),
+            val kind = obj.getString("type")
+            StudioElement(
+                obj.getString("id"), kind, obj.optString("text"),
                 obj.optDouble("x", 20.0).toFloat(), obj.optDouble("y", 20.0).toFloat(),
                 obj.optString("imageUri").takeIf(String::isNotBlank),
                 obj.optString("fontPath").takeIf(String::isNotBlank),
                 obj.optDouble("fontSize", 22.0).toFloat(), obj.optString("color", "#FFFFFF"),
-                obj.optString("groupId").takeIf(String::isNotBlank), frames)
+                obj.optString("groupId").takeIf(String::isNotBlank), frames,
+                obj.optDouble("width", if (kind == "image") 140.0 else 180.0).toFloat(),
+                obj.optDouble("height", if (kind == "image") 90.0 else 56.0).toFloat()
+            )
         }
         Triple(root.optString("project", "Mi primer menú"), root.optInt("fps", 12), items)
     }.getOrNull()
@@ -139,6 +151,8 @@ private fun DragonStudioApp(
     var selectedId by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("Lienzo horizontal listo") }
     var fps by remember { mutableIntStateOf(12) }
+    var showGrid by remember { mutableStateOf(true) }
+    var snapToGrid by remember { mutableStateOf(true) }
     val selected = elements.firstOrNull { it.id == selectedId }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -151,14 +165,17 @@ private fun DragonStudioApp(
                     title = {
                         Column {
                             Text("DragonLR Menu Studio", fontWeight = FontWeight.Bold)
-                            Text("EDITOR 2D · V0.2.0", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("EDITOR 2D · V0.3.0", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
                     actions = {
                         TextButton(onClick = {
                             onLoad()?.let { (name, loadedFps, loaded) ->
-                                projectName = name; fps = loadedFps.coerceIn(1, 60)
-                                elements.clear(); elements.addAll(loaded); selectedId = null
+                                projectName = name
+                                fps = loadedFps.coerceIn(1, 60)
+                                elements.clear()
+                                elements.addAll(loaded)
+                                selectedId = null
                                 status = "Proyecto cargado"
                             } ?: run { status = "No hay proyecto guardado" }
                         }) { Text("Abrir") }
@@ -174,14 +191,14 @@ private fun DragonStudioApp(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(status, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.weight(1f))
-                        Text("DragonLR · lienzo 16:9", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                        Text("${elements.size} elementos  ·  DragonLR 16:9", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
         ) { padding ->
             Row(Modifier.fillMaxSize().padding(padding).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(0.72f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(projectName, { projectName = it }, label = { Text("Proyecto") },
                             singleLine = true, modifier = Modifier.weight(1f))
                         Button(onClick = {
@@ -189,13 +206,18 @@ private fun DragonStudioApp(
                             elements.add(item); selectedId = item.id; status = "Botón añadido"
                         }) { Icon(Icons.Default.Add, null); Text("Botón") }
                         OutlinedButton(onClick = {
-                            val item = StudioElement(java.util.UUID.randomUUID().toString(), "text", "Texto nuevo", 30f, 90f)
+                            val item = StudioElement(java.util.UUID.randomUUID().toString(), "text", "Texto nuevo", 30f, 90f, width = 220f, height = 52f)
                             elements.add(item); selectedId = item.id; status = "Texto añadido"
                         }) { Text("Texto") }
-                        OutlinedButton(onClick = { onPickImage { uri ->
-                            val item = StudioElement(java.util.UUID.randomUUID().toString(), "image", "Imagen", 40f, 40f, imageUri = uri, frames = listOf(uri))
-                            elements.add(item); selectedId = item.id; status = "Imagen importada"
-                        } }) { Icon(Icons.Default.Image, null); Text("Imagen") }
+                        OutlinedButton(onClick = {
+                            onPickImage { uri ->
+                                val item = StudioElement(java.util.UUID.randomUUID().toString(), "image", "Imagen", 40f, 40f,
+                                    imageUri = uri, frames = listOf(uri), width = 140f, height = 90f)
+                                elements.add(item); selectedId = item.id; status = "Imagen importada"
+                            }
+                        }) { Icon(Icons.Default.Image, null); Text("Imagen") }
+                        FilterChip(selected = showGrid, onClick = { showGrid = !showGrid }, label = { Text("Cuadrícula") })
+                        FilterChip(selected = snapToGrid, onClick = { snapToGrid = !snapToGrid }, label = { Text("Ajustar") })
                     }
 
                     BoxWithConstraints(
@@ -206,6 +228,21 @@ private fun DragonStudioApp(
                         val density = androidx.compose.ui.platform.LocalDensity.current
                         val maxW = with(density) { maxWidth.toPx() }
                         val maxH = with(density) { maxHeight.toPx() }
+                        if (showGrid) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val step = 24.dp.toPx()
+                                var x = 0f
+                                while (x <= size.width) {
+                                    drawLine(Color(0xFF1B2635), Offset(x, 0f), Offset(x, size.height), 1f)
+                                    x += step
+                                }
+                                var y = 0f
+                                while (y <= size.height) {
+                                    drawLine(Color(0xFF1B2635), Offset(0f, y), Offset(size.width, y), 1f)
+                                    y += step
+                                }
+                            }
+                        }
                         elements.forEach { element ->
                             var frameIndex by remember(element.id) { mutableIntStateOf(0) }
                             LaunchedEffect(element.id, element.frames, fps) {
@@ -219,33 +256,46 @@ private fun DragonStudioApp(
                             val isSelected = element.id == selectedId
                             Box(
                                 Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
-                                    .pointerInput(element.id, maxW, maxH) {
-                                        detectDragGestures(onDragStart = { selectedId = element.id }) { change, drag ->
+                                    .size(width = element.width.dp, height = element.height.dp)
+                                    .pointerInput(element.id, maxW, maxH, snapToGrid) {
+                                        detectDragGestures(
+                                            onDragStart = { selectedId = element.id },
+                                            onDragEnd = {
+                                                if (snapToGrid) {
+                                                    val groupId = element.groupId
+                                                    elements.filter { it.id == element.id || (groupId != null && it.groupId == groupId) }
+                                                        .forEach { peer ->
+                                                            peer.x = (peer.x / 24f).roundToInt() * 24f
+                                                            peer.y = (peer.y / 24f).roundToInt() * 24f
+                                                        }
+                                                }
+                                            }
+                                        ) { change, drag ->
                                             change.consume()
-                                            val dx = drag.x; val dy = drag.y
-                                            val group = element.groupId
-                                            elements.filter { it.id == element.id || (group != null && it.groupId == group) }
+                                            val groupId = element.groupId
+                                            elements.filter { it.id == element.id || (groupId != null && it.groupId == groupId) }
                                                 .forEach { peer ->
-                                                    peer.x = (peer.x + dx).coerceIn(0f, (maxW - 160f).coerceAtLeast(0f))
-                                                    peer.y = (peer.y + dy).coerceIn(0f, (maxH - 90f).coerceAtLeast(0f))
+                                                    peer.x = (peer.x + drag.x).coerceIn(0f, (maxW - peer.width).coerceAtLeast(0f))
+                                                    peer.y = (peer.y + drag.y).coerceIn(0f, (maxH - peer.height).coerceAtLeast(0f))
                                                 }
                                         }
                                     }
                                     .then(if (isSelected) Modifier.border(2.dp, Color(0xFF78A9FF), RoundedCornerShape(8.dp)) else Modifier)
                                     .background(if (element.kind == "button") Color(0xFF263D63) else Color(0xFF202938), RoundedCornerShape(8.dp))
-                                    .padding(if (element.kind == "image") 4.dp else 9.dp)
+                                    .padding(if (element.kind == "image") 4.dp else 7.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 if (element.kind == "image") {
                                     val preview = element.frames.getOrNull(frameIndex) ?: element.imageUri
                                     AsyncImage(model = preview?.let(Uri::parse), contentDescription = element.label,
-                                        modifier = Modifier.size(width = 112.dp, height = 72.dp))
+                                        modifier = Modifier.fillMaxSize())
                                 } else {
                                     val textColor = runCatching { Color(android.graphics.Color.parseColor(element.colorHex)) }.getOrDefault(Color.White)
                                     val family = remember(element.fontPath) {
                                         element.fontPath?.let { path -> runCatching { FontFamily(Typeface.createFromFile(path)) }.getOrNull() }
                                     }
                                     Text(element.label, color = textColor, fontSize = element.fontSize.sp,
-                                        fontFamily = family, maxLines = 2)
+                                        fontFamily = family, maxLines = 3)
                                 }
                             }
                         }
@@ -253,19 +303,18 @@ private fun DragonStudioApp(
                             color = Color(0xFF8994A6), modifier = Modifier.align(Alignment.Center))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("LÍNEA DE TIEMPO", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(10.dp))
+                        Text("ANIMACIÓN", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(8.dp))
                         Text("FPS: $fps", fontSize = 12.sp)
                         Slider(value = fps.toFloat(), onValueChange = { fps = it.roundToInt().coerceIn(1, 60) },
                             valueRange = 1f..60f, modifier = Modifier.width(170.dp))
-                        Text("Selecciona una imagen para añadir fotogramas", fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Fotogramas en el inspector", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
                 Card(Modifier.weight(0.28f).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         if (selected == null) {
                             Text("Selecciona un elemento del lienzo para editar sus propiedades.", fontSize = 12.sp)
@@ -273,22 +322,69 @@ private fun DragonStudioApp(
                             Text(selected.kind.uppercase(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OutlinedTextField(selected.label, { selected.label = it }, label = { Text("Texto / nombre") },
                                 singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Text("Ancho: ${selected.width.roundToInt()} px", fontSize = 12.sp)
+                            Slider(value = selected.width, onValueChange = { selected.width = it }, valueRange = 64f..360f)
+                            Text("Alto: ${selected.height.roundToInt()} px", fontSize = 12.sp)
+                            Slider(value = selected.height, onValueChange = { selected.height = it }, valueRange = 36f..240f)
                             if (selected.kind != "image") {
                                 OutlinedTextField(selected.colorHex, { selected.colorHex = it },
                                     label = { Text("Color (HEX)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                Text("Tamaño: ${selected.fontSize.roundToInt()} sp", fontSize = 12.sp)
+                                Text("Tamaño de texto: ${selected.fontSize.roundToInt()} sp", fontSize = 12.sp)
                                 Slider(value = selected.fontSize, onValueChange = { selected.fontSize = it }, valueRange = 10f..64f)
-                                OutlinedButton(onClick = { onPickFont { path -> selected.fontPath = path; status = "Fuente importada" } },
-                                    modifier = Modifier.fillMaxWidth()) { Text(if (selected.fontPath == null) "Importar fuente TTF/OTF" else "Cambiar fuente") }
+                                OutlinedButton(onClick = {
+                                    onPickFont { path -> selected.fontPath = path; status = "Fuente importada" }
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(if (selected.fontPath == null) "Importar fuente TTF/OTF" else "Cambiar fuente")
+                                }
                             }
                             if (selected.kind == "image") {
-                                Text("Fotogramas: ${selected.frames.size.coerceAtLeast(if (selected.imageUri == null) 0 else 1)}", fontSize = 12.sp)
-                                OutlinedButton(onClick = onPickImage { uri ->
-                                    selected.frames = selected.frames + uri
-                                    status = "Fotograma añadido a la animación"
+                                Text("Fotogramas: ${selected.frames.size}", fontSize = 12.sp)
+                                OutlinedButton(onClick = {
+                                    onPickImage { uri ->
+                                        selected.frames = selected.frames + uri
+                                        status = "Fotograma añadido a la animación"
+                                    }
                                 }, modifier = Modifier.fillMaxWidth()) { Text("＋ Añadir fotograma") }
-                                Text("La vista previa reproduce los fotogramas según los FPS del proyecto.", fontSize = 10.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedButton(onClick = {
+                                    if (selected.frames.isNotEmpty()) {
+                                        selected.frames = selected.frames.dropLast(1)
+                                        status = "Último fotograma eliminado"
+                                    }
+                                }, enabled = selected.frames.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                                    Text("Quitar último fotograma")
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = {
+                                    val copy = StudioElement(
+                                        java.util.UUID.randomUUID().toString(), selected.kind, selected.label + " copia",
+                                        selected.x + 24f, selected.y + 24f, selected.imageUri, selected.fontPath,
+                                        selected.fontSize, selected.colorHex, null, selected.frames,
+                                        selected.width, selected.height
+                                    )
+                                    elements.add(copy); selectedId = copy.id; status = "Elemento duplicado"
+                                }, modifier = Modifier.weight(1f)) { Text("Duplicar") }
+                                OutlinedButton(onClick = {
+                                    val index = elements.indexOfFirst { it.id == selected.id }
+                                    if (index >= 0 && index < elements.lastIndex) {
+                                        elements.removeAt(index); elements.add(selected)
+                                        status = "Capa al frente"
+                                    }
+                                }, modifier = Modifier.weight(1f)) { Text("Al frente") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = {
+                                    val index = elements.indexOfFirst { it.id == selected.id }
+                                    if (index > 0) {
+                                        elements.removeAt(index); elements.add(0, selected)
+                                        status = "Capa al fondo"
+                                    }
+                                }, modifier = Modifier.weight(1f)) { Text("Al fondo") }
+                                OutlinedButton(onClick = {
+                                    selected.x = ((maxOf(0f, 600f - selected.width)) / 2f)
+                                    selected.y = ((maxOf(0f, 300f - selected.height)) / 2f)
+                                    status = "Elemento centrado aproximadamente"
+                                }, modifier = Modifier.weight(1f)) { Text("Centrar") }
                             }
                             OutlinedButton(onClick = {
                                 val other = elements.firstOrNull { it.id != selected.id }
