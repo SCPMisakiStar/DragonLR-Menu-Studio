@@ -246,28 +246,47 @@ private fun DragonStudioApp(
             },
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { padding ->
-            Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(if (canvasFullscreen) 1f else 0.72f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!canvasFullscreen) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        OutlinedTextField(projectName, { projectName = it }, label = { Text("Proyecto") },
-                            singleLine = true, modifier = Modifier.weight(1f))
-                        Button(onClick = {
-                            val item = StudioElement(java.util.UUID.randomUUID().toString(), "button", "NUEVO BOTÓN", 24f, 24f)
-                            elements.add(item); selectedId = item.id; status = "Botón añadido"
-                        }) { Icon(Icons.Default.Add, null); Text("Botón") }
-                        OutlinedButton(onClick = {
-                            val item = StudioElement(java.util.UUID.randomUUID().toString(), "text", "Texto nuevo", 30f, 90f, width = 220f, height = 52f)
-                            elements.add(item); selectedId = item.id; status = "Texto añadido"
-                        }) { Text("Texto") }
-                        OutlinedButton(onClick = {
-                            onPickImage { uri ->
-                                val item = StudioElement(java.util.UUID.randomUUID().toString(), "image", "Imagen", 40f, 40f,
-                                    imageUri = uri, frames = listOf(uri), width = 140f, height = 90f)
-                                elements.add(item); selectedId = item.id; status = "Imagen importada"
+            Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (!canvasFullscreen) Card(Modifier.width(150.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Text("DRAGONLR",fontSize=11.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+                        OutlinedTextField(projectName,{projectName=it},label={Text("Proyecto")},singleLine=true,
+                            modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
+                        Row {
+                            TextButton(onClick={onLoad()?.let{(n,f,items)->projectName=n;fps=f.coerceIn(1,60);elements.clear();elements.addAll(items);selectedId=null;selectedIds.clear();status="Proyecto cargado"}?:run{status="No hay proyecto guardado"}){Text("Abrir",fontSize=10.sp)}
+                            TextButton(onClick={onSave(projectName,fps,elements.toList());status="Guardado"}){Text("Guardar",fontSize=10.sp)}
+                        }
+                        Row {
+                            TextButton(onClick={undo()},enabled=undoStack.isNotEmpty()){Text("↶",fontSize=16.sp)}
+                            TextButton(onClick={redo()},enabled=redoStack.isNotEmpty()){Text("↷",fontSize=16.sp)}
+                            IconButton(onClick={showClearDialog=true},enabled=elements.isNotEmpty(),modifier=Modifier.size(34.dp)){Icon(Icons.Default.Delete,"Borrar todo",tint=Color(0xFFFF8585))}
+                        }
+                        Divider(color=Color(0xFF343D4B))
+                        Text("NODOS",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
+                        OutlinedButton(onClick={recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"button","NUEVO BOTÓN",24f,24f);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Botón",fontSize=10.sp)}
+                        OutlinedButton(onClick={recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"text","Texto nuevo",30f,90f,width=220f,height=52f);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Texto",fontSize=10.sp)}
+                        OutlinedButton(onClick={onPickImage{uri->recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"image","Imagen",40f,40f,imageUri=uri,frames=listOf(uri),width=140f,height=90f);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)}},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Imagen",fontSize=10.sp)}
+                        Divider(color=Color(0xFF343D4B))
+                        Text("ESCENA / CAPAS",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
+                        elements.asReversed().forEach { node ->
+                            TextButton(onClick={selectedId=node.id;if(multiSelectMode){if(node.id in selectedIds)selectedIds.remove(node.id)else selectedIds.add(node.id)}else{selectedIds.clear();selectedIds.add(node.id)}},
+                                modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(horizontal=2.dp,vertical=0.dp)){
+                                Text((if(node.id==selectedId)"▸ " else "  ")+node.kind.uppercase()+" · "+node.label,fontSize=9.sp,maxLines=1,
+                                    color=if(node.id==selectedId)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                             }
-                        }) { Icon(Icons.Default.Image, null); Text("Imagen") }
-                        FilterChip(selected = showGrid, onClick = { showGrid = !showGrid }, label = { Text("Cuadrícula") })
-                        FilterChip(selected = snapToGrid, onClick = { snapToGrid = !snapToGrid }, label = { Text("Ajustar") })
+                        }
+                    }
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!canvasFullscreen) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                        FilterChip(selected=showGrid,onClick={showGrid=!showGrid},label={Text("Grid",fontSize=9.sp)},modifier=Modifier.height(27.dp))
+                        FilterChip(selected=snapToGrid,onClick={snapToGrid=!snapToGrid},label={Text("Snap",fontSize=9.sp)},modifier=Modifier.height(27.dp))
+                        FilterChip(selected=multiSelectMode,onClick={multiSelectMode=!multiSelectMode;selectedIds.clear();selectedId=null},label={Text("Multi",fontSize=9.sp)},modifier=Modifier.height(27.dp))
+                        Text("Zoom",fontSize=9.sp)
+                        Slider(value=zoom,onValueChange={zoom=it},valueRange=0.5f..1.5f,modifier=Modifier.width(100.dp))
+                        Text("${(zoom*100).roundToInt()}%",fontSize=9.sp)
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick={canvasFullscreen=true},modifier=Modifier.size(30.dp)){Icon(Icons.Default.Fullscreen,"Pantalla completa",modifier=Modifier.size(17.dp))}
                     }
 
                     BoxWithConstraints(
