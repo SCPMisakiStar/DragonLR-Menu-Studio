@@ -489,6 +489,8 @@ private fun DragonStudioApp(
                                 status = "Selecciona al menos dos capas para fusionar"
                             } else if (chosen.any { !it.visible }) {
                                 status = "Activa la visibilidad de todas las capas seleccionadas antes de fusionar"
+                            } else if (chosen.map { layers.indexOf(it) }.sorted().zipWithNext().any { (a, b) -> b != a + 1 }) {
+                                status = "Selecciona capas contiguas para conservar el orden visual"
                             } else if (canvasWidthPx < 1f || canvasHeightPx < 1f) {
                                 status = "El lienzo todavía no está listo"
                             } else {
@@ -567,7 +569,8 @@ private fun DragonStudioApp(
                                         height = (canvasHeightPx / density.density).coerceAtLeast(1f),
                                         layerId = target.id
                                     )
-                                    elements.removeAll { it.layerId in chosenIds }
+                                    elements.filter { it.layerId in chosenIds && !it.visible }.forEach { it.layerId = target.id }
+                                    elements.removeAll { it.layerId in chosenIds && it.visible }
                                     elements.add(merged)
                                     layers.removeAll { it.id in chosenIds && it.id != target.id }
                                     target.name = "Fusión (${chosen.size} capas)"
