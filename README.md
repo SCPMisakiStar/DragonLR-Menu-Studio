@@ -1,35 +1,37 @@
 # DragonLR Menu Studio
 
-Editor visual Android independiente para crear diseños de menús destinados a DragonLR.
+Editor visual Android independiente para diseñar menús destinados a DragonLR.
 
-## Estado: 0.1.0 — base inicial
+## Versión 0.2.0
 
-Incluye:
-- Aplicación Android nativa con Jetpack Compose.
-- Lienzo táctil con elementos arrastrables.
-- Creación de botones y textos.
-- Edición del texto de un elemento seleccionado.
-- Guardado y apertura local de un proyecto JSON.
-- Workflow de GitHub Actions para generar un APK de depuración.
+- Orientación horizontal forzada para trabajar en formato panorámico.
+- Lienzo táctil con botones, textos e imágenes arrastrables.
+- Importación de imágenes mediante el selector de archivos Android.
+- Importación de fuentes TTF/OTF para textos.
+- Inspector de texto: contenido, color HEX y tamaño.
+- Vinculación básica de dos elementos: al arrastrar uno, se mueve el grupo.
+- Línea de tiempo inicial con control de 1 a 60 FPS.
+- Imágenes con varios fotogramas y previsualización animada.
+- Guardado local del proyecto en JSON, versión de formato 2.
 
 ## Compilar
 
 Requiere JDK 17, Android SDK 35 y Gradle 8.9.
 
 ```bash
-gradle :app:assembleDebug
+gradle --no-daemon :app:assembleDebug
 ```
 
-El APK se genera en `app/build/outputs/apk/debug/app-debug.apk`.
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Formato inicial de proyecto
+## Compatibilidad con DragonLR
 
-El archivo JSON usa el identificador de formato `dragonlr-menu` y versión 1. La integración con DragonLR Optimization todavía está pendiente; esta primera versión guarda proyectos locales y no modifica el juego.
+Esta versión es un editor independiente. Todavía no exporta un paquete de recursos listo para cargar en DragonLR Optimization; el formato de integración se definirá y probará en una siguiente fase. Los URI de imágenes guardados son referencias del dispositivo donde se creó el proyecto, por lo que el empaquetado portable de recursos también queda pendiente.
 
-## Próximas etapas
+## Próximas mejoras
 
-1. Importación de imágenes y fuentes.
-2. Vinculación de textos e imágenes en grupos.
-3. Línea de tiempo de animación por fotogramas.
-4. Catálogo de acciones compatibles con DragonLR.
-5. Exportación ZIP e integración con Launcher y overlay SELECT + START.
+1. Empaquetado ZIP portable con imágenes y fuentes.
+2. Edición de grupos y alineación con guías.
+3. Fotogramas individuales, duración y curvas de animación.
+4. Catálogo de acciones reales de DragonLR.
+5. Exportación e integración con Launcher y overlay SELECT + START.
