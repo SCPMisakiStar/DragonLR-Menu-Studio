@@ -408,9 +408,9 @@ private fun DragonStudioApp(
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (!canvasFullscreen) Card(Modifier.width(150.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!canvasFullscreen) Card(Modifier.width(160.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         Text("DRAGONLR",fontSize=11.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
                         OutlinedTextField(projectName,{projectName=it},label={Text("Proyecto")},singleLine=true,
                             modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
@@ -896,9 +896,9 @@ private fun DragonStudioApp(
                     }
                 }
 
-                if (!canvasFullscreen) Card(Modifier.width(220.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(7.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!canvasFullscreen) Card(Modifier.width(200.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         if (multiSelectMode && selectedIds.size > 1) {
                             Text("${selectedIds.size} nodos seleccionados",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
