@@ -940,94 +940,94 @@ private fun DragonStudioApp(
                             Text("Selecciona un nodo para editar.", fontSize = 11.sp)
                         } else {
                             if (inspectorPanel == "Objeto") {
-                            Text(selected.kind.uppercase(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OutlinedButton(onClick = { selected.layerId = activeLayerId; status = "Elemento movido a ${layers.firstOrNull { it.id == activeLayerId }?.name ?: "capa activa"}" },
-                                modifier = Modifier.fillMaxWidth(), enabled = !layers.firstOrNull { it.id == selected.layerId }?.locked.orFalse()) { Text("Mover a capa activa") }
-                            OutlinedTextField(selected.layerName, { selected.layerName = it }, label = { Text("Nombre del elemento") },
-                                singleLine = true, modifier = Modifier.fillMaxWidth().height(48.dp), enabled = !selected.locked)
-                            if (selected.kind != "image") {
-                                OutlinedTextField(selected.label, { selected.label = it }, label = { Text("Texto") },
-                                    singleLine = true, modifier = Modifier.fillMaxWidth().height(48.dp), enabled = !selected.locked)
+                            Text(selected!!.kind.uppercase(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = { selected!!.layerId = activeLayerId; status = "Elemento movido a ${layers.firstOrNull { it.id == activeLayerId }?.name ?: "capa activa"}" },
+                                modifier = Modifier.fillMaxWidth(), enabled = !layers.firstOrNull { it.id == selected!!.layerId }?.locked.orFalse()) { Text("Mover a capa activa") }
+                            OutlinedTextField(selected!!.layerName, { selected!!.layerName = it }, label = { Text("Nombre del elemento") },
+                                singleLine = true, modifier = Modifier.fillMaxWidth().height(48.dp), enabled = !selected!!.locked)
+                            if (selected!!.kind != "image") {
+                                OutlinedTextField(selected!!.label, { selected!!.label = it }, label = { Text("Texto") },
+                                    singleLine = true, modifier = Modifier.fillMaxWidth().height(48.dp), enabled = !selected!!.locked)
                             }
-                            Text("Ancho: ${selected.width.roundToInt()} dp", fontSize = 12.sp)
+                            Text("Ancho: ${selected!!.width.roundToInt()} dp", fontSize = 12.sp)
                             OutlinedTextField(
-                                value = selected.width.roundToInt().toString(),
-                                onValueChange = { value -> value.toIntOrNull()?.let { selected.width = it.coerceIn(1, 1000).toFloat() } },
+                                value = selected!!.width.roundToInt().toString(),
+                                onValueChange = { value -> value.toIntOrNull()?.let { selected!!.width = it.coerceIn(1, 1000).toFloat() } },
                                 label = { Text("Ancho (1–1000 dp)") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
                             )
-                            Slider(value = selected.width.coerceIn(1f, 1000f), onValueChange = { selected.width = it.coerceIn(1f, 1000f) }, valueRange = 1f..1000f)
-                            Text("Alto: ${selected.height.roundToInt()} dp", fontSize = 12.sp)
+                            Slider(value = selected!!.width.coerceIn(1f, 1000f), onValueChange = { selected!!.width = it.coerceIn(1f, 1000f) }, valueRange = 1f..1000f)
+                            Text("Alto: ${selected!!.height.roundToInt()} dp", fontSize = 12.sp)
                             OutlinedTextField(
-                                value = selected.height.roundToInt().toString(),
-                                onValueChange = { value -> value.toIntOrNull()?.let { selected.height = it.coerceIn(1, 1000).toFloat() } },
+                                value = selected!!.height.roundToInt().toString(),
+                                onValueChange = { value -> value.toIntOrNull()?.let { selected!!.height = it.coerceIn(1, 1000).toFloat() } },
                                 label = { Text("Alto (1–1000 dp)") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
                             )
-                            Slider(value = selected.height.coerceIn(1f, 1000f), onValueChange = { selected.height = it.coerceIn(1f, 1000f) }, valueRange = 1f..1000f)
-                            if (selected.kind != "image") {
-                                OutlinedTextField(selected.colorHex, { selected.colorHex = it },
+                            Slider(value = selected!!.height.coerceIn(1f, 1000f), onValueChange = { selected!!.height = it.coerceIn(1f, 1000f) }, valueRange = 1f..1000f)
+                            if (selected!!.kind != "image") {
+                                OutlinedTextField(selected!!.colorHex, { selected!!.colorHex = it },
                                     label = { Text("Color (HEX)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                Text("Tamaño de texto: ${selected.fontSize.roundToInt()} sp", fontSize = 12.sp)
-                                Slider(value = selected.fontSize, onValueChange = { selected.fontSize = it }, valueRange = 10f..64f)
+                                Text("Tamaño de texto: ${selected!!.fontSize.roundToInt()} sp", fontSize = 12.sp)
+                                Slider(value = selected!!.fontSize, onValueChange = { selected!!.fontSize = it }, valueRange = 10f..64f)
                                 OutlinedButton(onClick = {
-                                    onPickFont { path -> selected.fontPath = path; status = "Fuente importada" }
+                                    onPickFont { path -> selected!!.fontPath = path; status = "Fuente importada" }
                                 }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(if (selected.fontPath == null) "Importar fuente TTF/OTF" else "Cambiar fuente")
+                                    Text(if (selected!!.fontPath == null) "Importar fuente TTF/OTF" else "Cambiar fuente")
                                 }
                             }
                             }
-                            if (inspectorPanel == "Animación" && selected.kind == "image") {
+                            if (inspectorPanel == "Animación" && selected!!.kind == "image") {
                                 FilterChip(selected = maskEditMode, onClick = { maskEditMode = !maskEditMode; status = if (maskEditMode) "Toca para añadir puntos; arrastra anclas y manejadores" else "Edición de máscara cerrada" },
                                     label = { Text(if (maskEditMode) "Terminar máscara" else "Editar máscara Bézier") })
-                                Text("Máscara: ${selected.maskPoints.size} puntos", fontSize = 11.sp)
+                                Text("Máscara: ${selected!!.maskPoints.size} puntos", fontSize = 11.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    OutlinedButton(onClick = { selected.maskInverted = !selected.maskInverted },
+                                    OutlinedButton(onClick = { selected!!.maskInverted = !selected!!.maskInverted },
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
-                                        Text(if (selected.maskInverted) "Invertida" else "Invertir", fontSize = 10.sp)
+                                        Text(if (selected!!.maskInverted) "Invertida" else "Invertir", fontSize = 10.sp)
                                     }
-                                    OutlinedButton(onClick = { selected.maskPoints = emptyList(); selected.maskInverted = false },
+                                    OutlinedButton(onClick = { selected!!.maskPoints = emptyList(); selected!!.maskInverted = false },
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text("Limpiar", fontSize = 10.sp) }
                                 }
                                 if (maskEditMode) Text("Toca la imagen para añadir puntos. Arrastra los puntos turquesa o sus manejadores amarillos para ajustar curvas.", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Fotograma: ${if (selected.frames.isEmpty()) 0 else selected.frameIndex + 1} / ${selected.frames.size}", fontSize = 12.sp)
+                                Text("Fotograma: ${if (selected!!.frames.isEmpty()) 0 else selected!!.frameIndex + 1} / ${selected!!.frames.size}", fontSize = 12.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    OutlinedButton(onClick = { animationPlaying = false; selected.frameIndex = (selected.frameIndex - 1).coerceAtLeast(0) },
-                                        enabled = selected.frames.size > 1 && selected.frameIndex > 0,
+                                    OutlinedButton(onClick = { animationPlaying = false; selected!!.frameIndex = (selected!!.frameIndex - 1).coerceAtLeast(0) },
+                                        enabled = selected!!.frames.size > 1 && selected!!.frameIndex > 0,
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text("◀ Anterior", fontSize = 9.sp) }
                                     OutlinedButton(onClick = { animationPlaying = !animationPlaying },
-                                        enabled = selected.frames.size > 1,
+                                        enabled = selected!!.frames.size > 1,
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
                                         Text(if (animationPlaying) "Pausar" else "Reproducir", fontSize = 9.sp)
                                     }
-                                    OutlinedButton(onClick = { animationPlaying = false; selected.frameIndex = (selected.frameIndex + 1).coerceAtMost(selected.frames.lastIndex) },
-                                        enabled = selected.frames.size > 1 && selected.frameIndex < selected.frames.lastIndex,
+                                    OutlinedButton(onClick = { animationPlaying = false; selected!!.frameIndex = (selected!!.frameIndex + 1).coerceAtMost(selected!!.frames.lastIndex) },
+                                        enabled = selected!!.frames.size > 1 && selected!!.frameIndex < selected!!.frames.lastIndex,
                                         modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text("Siguiente ▶", fontSize = 9.sp) }
                                 }
-                                if (selected.frames.size > 1) {
-                                    Slider(value = selected.frameIndex.coerceIn(0, selected.frames.lastIndex).toFloat(),
-                                        onValueChange = { value -> animationPlaying = false; selected.frameIndex = value.roundToInt().coerceIn(0, selected.frames.lastIndex) },
-                                        valueRange = 0f..selected.frames.lastIndex.toFloat(),
-                                        steps = (selected.frames.size - 2).coerceAtLeast(0))
+                                if (selected!!.frames.size > 1) {
+                                    Slider(value = selected!!.frameIndex.coerceIn(0, selected!!.frames.lastIndex).toFloat(),
+                                        onValueChange = { value -> animationPlaying = false; selected!!.frameIndex = value.roundToInt().coerceIn(0, selected!!.frames.lastIndex) },
+                                        valueRange = 0f..selected!!.frames.lastIndex.toFloat(),
+                                        steps = (selected!!.frames.size - 2).coerceAtLeast(0))
                                 }
                                 OutlinedButton(onClick = {
                                     onPickImage { uri ->
-                                        selected.frames = selected.frames + uri
-                                        selected.frameIndex = selected.frames.lastIndex
+                                        selected!!.frames = selected!!.frames + uri
+                                        selected!!.frameIndex = selected!!.frames.lastIndex
                                         status = "Fotograma añadido a la animación"
                                     }
                                 }, modifier = Modifier.fillMaxWidth()) { Text("＋ Añadir fotograma") }
                                 OutlinedButton(onClick = {
-                                    if (selected.frames.isNotEmpty()) {
-                                        selected.frames = selected.frames.dropLast(1)
-                                        selected.frameIndex = selected.frameIndex.coerceIn(0, (selected.frames.size - 1).coerceAtLeast(0))
+                                    if (selected!!.frames.isNotEmpty()) {
+                                        selected!!.frames = selected!!.frames.dropLast(1)
+                                        selected!!.frameIndex = selected!!.frameIndex.coerceIn(0, (selected!!.frames.size - 1).coerceAtLeast(0))
                                         status = "Último fotograma eliminado"
                                     }
-                                }, enabled = selected.frames.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                                }, enabled = selected!!.frames.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                                     Text("Quitar último fotograma")
                                 }
                             }
@@ -1037,28 +1037,28 @@ private fun DragonStudioApp(
                                 Divider()
                                 Text("HITBOXES", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 OutlinedButton(onClick = {
-                                    selected.hitboxes = selected.hitboxes + StudioHitbox(0f, 0f, selected.width, selected.height)
+                                    selected!!.hitboxes = selected!!.hitboxes + StudioHitbox(0f, 0f, selected!!.width, selected!!.height)
                                     status = "Hitbox añadida"
                                 }, modifier = Modifier.fillMaxWidth()) { Text("＋ Añadir hitbox") }
                                 OutlinedButton(onClick = {
-                                    if (selected.hitboxes.isNotEmpty()) selected.hitboxes = selected.hitboxes.dropLast(1)
-                                }, enabled = selected.hitboxes.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Quitar última hitbox") }
-                                selected.hitboxes.forEachIndexed { index, hitbox ->
+                                    if (selected!!.hitboxes.isNotEmpty()) selected!!.hitboxes = selected!!.hitboxes.dropLast(1)
+                                }, enabled = selected!!.hitboxes.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Quitar última hitbox") }
+                                selected!!.hitboxes.forEachIndexed { index, hitbox ->
                                     Text("Hitbox ${index + 1}", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        OutlinedTextField(hitbox.x.toInt().toString(), { value -> value.toFloatOrNull()?.let { selected.hitboxes = selected.hitboxes.toMutableList().also { list -> list[index] = list[index].copy(x = it) } } },
+                                        OutlinedTextField(hitbox.x.toInt().toString(), { value -> value.toFloatOrNull()?.let { selected!!.hitboxes = selected!!.hitboxes.toMutableList().also { list -> list[index] = list[index].copy(x = it) } } },
                                             label = { Text("X") }, singleLine = true, modifier = Modifier.weight(1f))
-                                        OutlinedTextField(hitbox.y.toInt().toString(), { value -> value.toFloatOrNull()?.let { selected.hitboxes = selected.hitboxes.toMutableList().also { list -> list[index] = list[index].copy(y = it) } } },
+                                        OutlinedTextField(hitbox.y.toInt().toString(), { value -> value.toFloatOrNull()?.let { selected!!.hitboxes = selected!!.hitboxes.toMutableList().also { list -> list[index] = list[index].copy(y = it) } } },
                                             label = { Text("Y") }, singleLine = true, modifier = Modifier.weight(1f))
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        OutlinedTextField(hitbox.width.toInt().toString(), { value -> value.toFloatOrNull()?.let { selected.hitboxes = selected.hitboxes.toMutableList().also { list -> list[index] = list[index].copy(width = it.coerceAtLeast(1f)) } } },
+                                        OutlinedTextField(hitbox.width.toInt().toString(), { value -> value.toFloatOrNull()?.let { selected!!.hitboxes = selected!!.hitboxes.toMutableList().also { list -> list[index] = list[index].copy(width = it.coerceAtLeast(1f)) } } },
                                             label = { Text("Ancho") }, singleLine = true, modifier = Modifier.weight(1f))
-                                        OutlinedTextField(hitbox.height.toInt().toString(), { value -> value.toFloatOrNull()?.let { selected.hitboxes = selected.hitboxes.toMutableList().also { list -> list[index] = list[index].copy(height = it.coerceAtLeast(1f)) } } },
+                                        OutlinedTextField(hitbox.height.toInt().toString(), { value -> value.toFloatOrNull()?.let { selected!!.hitboxes = selected!!.hitboxes.toMutableList().also { list -> list[index] = list[index].copy(height = it.coerceAtLeast(1f)) } } },
                                             label = { Text("Alto") }, singleLine = true, modifier = Modifier.weight(1f))
                                     }
                                 }
-                                OutlinedTextField(selected.folderName.orEmpty(), { selected.folderName = it.takeIf(String::isNotBlank) },
+                                OutlinedTextField(selected!!.folderName.orEmpty(), { selected!!.folderName = it.takeIf(String::isNotBlank) },
                                     label = { Text("Carpeta de capa") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             }
                             }
@@ -1066,57 +1066,57 @@ private fun DragonStudioApp(
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(onClick = {
                                     val copy = StudioElement(
-                                        java.util.UUID.randomUUID().toString(), selected.kind, selected.label + " copia",
-                                        selected.x + 24f, selected.y + 24f, selected.imageUri, selected.fontPath,
-                                        selected.fontSize, selected.colorHex, null, selected.frames,
-                                        selected.width, selected.height, selected.layerName + " copia",
-                                        selected.visible, false, selected.folderName, selected.maskPoints.toList(),
-                                        selected.maskInverted, selected.hitboxes.toList(), layerId = selected.layerId
+                                        java.util.UUID.randomUUID().toString(), selected!!.kind, selected!!.label + " copia",
+                                        selected!!.x + 24f, selected!!.y + 24f, selected!!.imageUri, selected!!.fontPath,
+                                        selected!!.fontSize, selected!!.colorHex, null, selected!!.frames,
+                                        selected!!.width, selected!!.height, selected!!.layerName + " copia",
+                                        selected!!.visible, false, selected!!.folderName, selected!!.maskPoints.toList(),
+                                        selected!!.maskInverted, selected!!.hitboxes.toList(), layerId = selected!!.layerId
                                     )
                                     elements.add(copy); selectedId = copy.id; status = "Elemento duplicado"
                                 }, modifier = Modifier.weight(1f)) { Text("Duplicar") }
                                 OutlinedButton(onClick = {
-                                    val index = elements.indexOfFirst { it.id == selected.id }
+                                    val index = elements.indexOfFirst { it.id == selected!!.id }
                                     if (index >= 0 && index < elements.lastIndex) {
-                                        elements.removeAt(index); elements.add(selected)
+                                        elements.removeAt(index); elements.add(selected!!)
                                         status = "Capa al frente"
                                     }
                                 }, modifier = Modifier.weight(1f)) { Text("Al frente") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(onClick = {
-                                    val index = elements.indexOfFirst { it.id == selected.id }
+                                    val index = elements.indexOfFirst { it.id == selected!!.id }
                                     if (index > 0) {
                                         elements.removeAt(index); elements.add(0, selected)
                                         status = "Capa al fondo"
                                     }
                                 }, modifier = Modifier.weight(1f)) { Text("Al fondo") }
                                 OutlinedButton(onClick = {
-                                    selected.x = ((canvasWidthPx - with(density) { selected.width.dp.toPx() }) / 2f).coerceAtLeast(0f)
-                                    selected.y = ((canvasHeightPx - with(density) { selected.height.dp.toPx() }) / 2f).coerceAtLeast(0f)
+                                    selected!!.x = ((canvasWidthPx - with(density) { selected!!.width.dp.toPx() }) / 2f).coerceAtLeast(0f)
+                                    selected!!.y = ((canvasHeightPx - with(density) { selected!!.height.dp.toPx() }) / 2f).coerceAtLeast(0f)
                                     status = "Elemento centrado en el lienzo"
                                 }, modifier = Modifier.weight(1f)) { Text("Centrar") }
                             }
                             OutlinedButton(onClick = {
                                 recordUndo()
-                                val other = elements.firstOrNull { it.id != selected.id }
+                                val other = elements.firstOrNull { it.id != selected!!.id }
                                 if (other == null) status = "Añade otro elemento para crear un grupo"
                                 else {
-                                    val group = selected.groupId ?: other.groupId ?: java.util.UUID.randomUUID().toString()
-                                    selected.groupId = group; other.groupId = group
+                                    val group = selected!!.groupId ?: other.groupId ?: java.util.UUID.randomUUID().toString()
+                                    selected!!.groupId = group; other.groupId = group
                                     status = "Elementos vinculados: se moverán juntos"
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Vincular con otro elemento") }
-                            if (selected.folderName != null) {
-                                Text("Carpeta: ${selected.folderName}", color = Color(0xFF83D6A2), fontSize = 11.sp)
-                                TextButton(onClick = { selected.folderName = null; status = "Capa retirada de la carpeta" }) { Text("Desagrupar carpeta") }
+                            if (selected!!.folderName != null) {
+                                Text("Carpeta: ${selected!!.folderName}", color = Color(0xFF83D6A2), fontSize = 11.sp)
+                                TextButton(onClick = { selected!!.folderName = null; status = "Capa retirada de la carpeta" }) { Text("Desagrupar carpeta") }
                             }
-                            if (selected.groupId != null) {
+                            if (selected!!.groupId != null) {
                                 Text("Grupo vinculado", color = Color(0xFF83D6A2), fontSize = 11.sp)
-                                TextButton(onClick = { selected.groupId = null; status = "Elemento separado del grupo" }) { Text("Desvincular") }
+                                TextButton(onClick = { selected!!.groupId = null; status = "Elemento separado del grupo" }) { Text("Desvincular") }
                             }
                             OutlinedButton(onClick = {
-                                elements.removeAll { it.id == selected.id }; selectedId = null
+                                elements.removeAll { it.id == selected!!.id }; selectedId = null
                                 status = "Elemento eliminado"
                             }, modifier = Modifier.fillMaxWidth()) { Text("Eliminar elemento") }
                             }
@@ -1131,14 +1131,16 @@ private fun DragonStudioApp(
                     }
                 }
             }
-            FilledIconButton(
-                onClick = { canvasFullscreen = !canvasFullscreen },
-                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(48.dp).zIndex(10f)
-            ) {
-                Icon(
-                    if (canvasFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                    contentDescription = if (canvasFullscreen) "Volver al editor" else "Expandir a pantalla completa"
-                )
+            Box(Modifier.fillMaxSize()) {
+                FilledIconButton(
+                    onClick = { canvasFullscreen = !canvasFullscreen },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(48.dp).zIndex(10f)
+                ) {
+                    Icon(
+                        if (canvasFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                        contentDescription = if (canvasFullscreen) "Volver al editor" else "Expandir a pantalla completa"
+                    )
+                }
             }
         }
     }
