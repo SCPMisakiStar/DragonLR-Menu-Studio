@@ -1206,13 +1206,15 @@ private fun DragonStudioApp(
                                     status = "Elementos vinculados: se moverán juntos"
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Vincular con otro elemento") }
-                            if (selected!!.folderName != null) {
-                                Text("Carpeta: ${selected!!.folderName}", color = Color(0xFF83D6A2), fontSize = 11.sp)
-                                TextButton(onClick = { selected!!.folderName = null; status = "Capa retirada de la carpeta" }) { Text("Desagrupar carpeta") }
-                            }
-                            if (selected!!.groupId != null) {
-                                Text("Grupo vinculado", color = Color(0xFF83D6A2), fontSize = 11.sp)
-                                TextButton(onClick = { selected!!.groupId = null; status = "Elemento separado del grupo" }) { Text("Desvincular") }
+                            selected?.let { current ->
+                                if (current.folderName != null) {
+                                    Text("Carpeta: ${current.folderName}", color = Color(0xFF83D6A2), fontSize = 11.sp)
+                                    TextButton(onClick = { current.folderName = null; status = "Capa retirada de la carpeta" }) { Text("Desagrupar carpeta") }
+                                }
+                                if (current.groupId != null) {
+                                    Text("Grupo vinculado", color = Color(0xFF83D6A2), fontSize = 11.sp)
+                                    TextButton(onClick = { current.groupId = null; status = "Elemento separado del grupo" }) { Text("Desvincular") }
+                                }
                             }
                             OutlinedButton(onClick = {
                                 elements.removeAll { it.id == selected!!.id }; selectedId = null
