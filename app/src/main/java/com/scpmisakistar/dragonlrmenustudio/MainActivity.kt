@@ -34,6 +34,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -53,6 +54,15 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.roundToInt
+
+private class StudioLayer(val id: String, name: String, visible: Boolean = true, locked: Boolean = false, opacity: Float = 1f) {
+    var name by mutableStateOf(name)
+    var visible by mutableStateOf(visible)
+    var locked by mutableStateOf(locked)
+    var opacity by mutableFloatStateOf(opacity.coerceIn(0f, 1f))
+}
+
+private data class ExportPayload(val name: String, val fps: Int, val elements: List<StudioElement>, val layers: List<StudioLayer>)
 
 private class StudioElement(
     val id: String,
@@ -74,8 +84,10 @@ private class StudioElement(
     folderName: String? = null,
     maskPoints: List<MaskPoint> = emptyList(),
     maskInverted: Boolean = false,
-    hitboxes: List<StudioHitbox> = emptyList()
+    hitboxes: List<StudioHitbox> = emptyList(),
+    layerId: String = "layer-default"
 ) {
+    var layerId by mutableStateOf(layerId)
     var label by mutableStateOf(label)
     var x by mutableFloatStateOf(x)
     var y by mutableFloatStateOf(y)
@@ -117,7 +129,7 @@ private fun StudioElement.editorMetadataJson(): JSONObject {
 class MainActivity : ComponentActivity() {
     private var imageCallback: ((String) -> Unit)? = null
     private var fontCallback: ((String) -> Unit)? = null
-    private var exportPayload: Triple<String, Int, List<StudioElement>>? = null
+    private var exportPayload: ExportPayload? = null
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
@@ -137,7 +149,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val exportPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) exportPayload?.let { exportProject(uri, it.first, it.second, it.third) }
+        if (uri != null) exportPayload?.let { exportProject(uri, it.name, it.fps, it.elements, it.layers) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -146,12 +158,12 @@ class MainActivity : ComponentActivity() {
         applyImmersiveMode()
         setContent {
             DragonStudioApp(
-                onSave = { name, fps, elements -> saveProject(name, fps, elements) },
+                onSave = { name, fps, elements, layers -> saveProject(name, fps, elements, layers) },
                 onLoad = { loadProject() },
                 onPickImage = { callback -> imageCallback = callback; imagePicker.launch(arrayOf("image/*")) },
                 onPickFont = { callback -> fontCallback = callback; fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) },
-                onExport = { name, projectFps, items ->
-                    exportPayload = Triple(name, projectFps, items)
+                onExport = { name, projectFps, items, layers ->
+                    exportPayload = ExportPayload(name, projectFps, items, layers)
                     exportPicker.launch("DragonLR_Menu_Export.zip")
                 }
             )
@@ -180,9 +192,10 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) applyImmersiveMode()
     }
 
-    private fun saveProject(name: String, fps: Int, elements: List<StudioElement>) {
-        val root = JSONObject().put("format", "dragonlr-menu").put("version", 4)
+    private fun saveProject(name: String, fps: Int, elements: List<StudioElement>, layers: List<StudioLayer>) {
+        val root = JSONObject().put("format", "dragonlr-menu").put("version", 5)
             .put("project", name).put("fps", fps)
+        root.put("layers", JSONArray().also { arr -> layers.forEach { arr.put(JSONObject().put("id",it.id).put("name",it.name).put("visible",it.visible).put("locked",it.locked).put("opacity",it.opacity)) } })
         val array = JSONArray()
         elements.forEach { item ->
             val frames = JSONArray().also { list -> item.frames.forEach(list::put) }
@@ -190,18 +203,19 @@ class MainActivity : ComponentActivity() {
                 .put("x", item.x).put("y", item.y).put("imageUri", item.imageUri)
                 .put("fontPath", item.fontPath).put("fontSize", item.fontSize)
                 .put("color", item.colorHex).put("groupId", item.groupId).put("frames", frames)
-                .put("width", item.width).put("height", item.height).put("editor", item.editorMetadataJson()))
+                .put("width", item.width).put("height", item.height).put("layerId", item.layerId).put("editor", item.editorMetadataJson()))
         }
         root.put("elements", array)
         File(filesDir, "dragonlr-menu-project.json").writeText(root.toString(2))
     }
 
-    private fun exportProject(uri: Uri, name: String, fps: Int, elements: List<StudioElement>) {
+    private fun exportProject(uri: Uri, name: String, fps: Int, elements: List<StudioElement>, layers: List<StudioLayer>) {
         runCatching {
             contentResolver.openOutputStream(uri)?.use { output ->
                 ZipOutputStream(output).use { zip ->
-                    val root = JSONObject().put("format", "dragonlr-menu").put("version", 4)
+                    val root = JSONObject().put("format", "dragonlr-menu").put("version", 5)
                         .put("project", name).put("fps", fps)
+                    root.put("layers", JSONArray().also { arr -> layers.forEach { arr.put(JSONObject().put("id",it.id).put("name",it.name).put("visible",it.visible).put("locked",it.locked).put("opacity",it.opacity)) } })
                     val array = JSONArray()
                     elements.forEach { item ->
                         val framePaths = JSONArray()
@@ -229,7 +243,7 @@ class MainActivity : ComponentActivity() {
                             .put("x", item.x).put("y", item.y).put("imageUri", framePaths.optString(0).takeIf { it.isNotBlank() })
                             .put("fontPath", fontPath).put("fontSize", item.fontSize).put("color", item.colorHex)
                             .put("groupId", item.groupId).put("frames", framePaths).put("width", item.width).put("height", item.height)
-                            .put("editor", item.editorMetadataJson()))
+                            .put("layerId", item.layerId).put("editor", item.editorMetadataJson()))
                     }
                     root.put("elements", array)
                     zip.putNextEntry(ZipEntry("project.json"))
@@ -286,7 +300,8 @@ class MainActivity : ComponentActivity() {
                 folderName = editor.optString("folderName").takeIf(String::isNotBlank),
                 maskPoints = maskPoints,
                 maskInverted = editor.optBoolean("maskInverted", false),
-                hitboxes = hitboxes
+                hitboxes = hitboxes,
+                layerId = obj.optString("layerId", "layer-default")
             )
         }
         Triple(root.optString("project", "Mi primer menú"), root.optInt("fps", 12), items)
@@ -296,13 +311,15 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DragonStudioApp(
-    onSave: (String, Int, List<StudioElement>) -> Unit,
+    onSave: (String, Int, List<StudioElement>, List<StudioLayer>) -> Unit,
     onLoad: () -> Triple<String, Int, List<StudioElement>>?,
     onPickImage: (((String) -> Unit) -> Unit),
     onPickFont: (((String) -> Unit) -> Unit),
-    onExport: (String, Int, List<StudioElement>) -> Unit
+    onExport: (String, Int, List<StudioElement>, List<StudioLayer>) -> Unit
 ) {
     val elements = remember { mutableStateListOf<StudioElement>() }
+    val layers = remember { mutableStateListOf(StudioLayer("layer-default", "Capa 1")) }
+    var activeLayerId by remember { mutableStateOf("layer-default") }
     var projectName by remember { mutableStateOf("Mi primer menú") }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("Lienzo horizontal listo") }
@@ -324,7 +341,7 @@ private fun DragonStudioApp(
     fun cloneElement(e: StudioElement) = StudioElement(
         e.id, e.kind, e.label, e.x, e.y, e.imageUri, e.fontPath, e.fontSize, e.colorHex,
         e.groupId, e.frames.toList(), e.width, e.height, e.layerName, e.visible, e.locked,
-        e.folderName, e.maskPoints.toList(), e.maskInverted, e.hitboxes.toList()
+        e.folderName, e.maskPoints.toList(), e.maskInverted, e.hitboxes.toList(), layerId = e.layerId
     )
     fun recordUndo() {
         undoStack.add(elements.map(::cloneElement))
@@ -377,6 +394,11 @@ private fun DragonStudioApp(
                                     fps = loaded.second.coerceIn(1, 60)
                                     elements.clear()
                                     elements.addAll(loaded.third)
+                                    layers.clear()
+                                    val layerIds = loaded.third.map { it.layerId }.distinct()
+                                    if (layerIds.isEmpty()) layers.add(StudioLayer("layer-default", "Capa 1"))
+                                    else layerIds.forEachIndexed { index, id -> layers.add(StudioLayer(id, "Capa ${index + 1}")) }
+                                    activeLayerId = layers.first().id
                                     selectedId = null
                                     selectedIds.clear()
                                     status = "Proyecto cargado"
@@ -384,8 +406,8 @@ private fun DragonStudioApp(
                                     status = "No hay proyecto guardado"
                                 }
                             }) { Text("Abrir", fontSize = 10.sp) }
-                            TextButton(onClick={onSave(projectName,fps,elements.toList());status="Guardado"}){Text("Guardar",fontSize=10.sp)}
-                            TextButton(onClick={onExport(projectName,fps,elements.toList())}){Text("ZIP",fontSize=10.sp)}
+                            TextButton(onClick={onSave(projectName,fps,elements.toList(),layers.toList());status="Guardado"}){Text("Guardar",fontSize=10.sp)}
+                            TextButton(onClick={onExport(projectName,fps,elements.toList(),layers.toList())}){Text("ZIP",fontSize=10.sp)}
                         }
                         Row {
                             TextButton(onClick={undo()},enabled=undoStack.isNotEmpty()){Text("↶",fontSize=16.sp)}
@@ -394,50 +416,54 @@ private fun DragonStudioApp(
                         }
                         Divider(color=Color(0xFF343D4B))
                         Text("NODOS",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
-                        OutlinedButton(onClick={recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"button","NUEVO BOTÓN",24f,24f);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Botón",fontSize=10.sp)}
-                        OutlinedButton(onClick={recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"text","Texto nuevo",30f,90f,width=220f,height=52f);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Texto",fontSize=10.sp)}
-                        OutlinedButton(onClick={onPickImage{uri->recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"image","Imagen",40f,40f,imageUri=uri,frames=listOf(uri),width=140f,height=90f);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)}},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Imagen",fontSize=10.sp)}
+                        OutlinedButton(onClick={recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"button","NUEVO BOTÓN",24f,24f,layerId=activeLayerId);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Botón",fontSize=10.sp)}
+                        OutlinedButton(onClick={recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"text","Texto nuevo",30f,90f,width=220f,height=52f,layerId=activeLayerId);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Texto",fontSize=10.sp)}
+                        OutlinedButton(onClick={onPickImage{uri->recordUndo();val e=StudioElement(java.util.UUID.randomUUID().toString(),"image","Imagen",40f,40f,imageUri=uri,frames=listOf(uri),width=140f,height=90f,layerId=activeLayerId);elements.add(e);selectedId=e.id;selectedIds.clear();selectedIds.add(e.id)}},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Imagen",fontSize=10.sp)}
                         Divider(color=Color(0xFF343D4B))
-                        Text("ESCENA / CAPAS",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
-                        elements.indices.reversed().forEach { index ->
-                            val node = elements[index]
+                        Text("CAPAS",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
+                        OutlinedButton(onClick = {
+                            val id = java.util.UUID.randomUUID().toString()
+                            layers.add(StudioLayer(id, "Capa ${layers.size + 1}"))
+                            activeLayerId = id
+                            status = "Nueva capa creada"
+                        }, modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("+ Nueva capa",fontSize=10.sp)}
+                        layers.indices.reversed().forEach { index ->
+                            val layer = layers[index]
+                            val count = elements.count { it.layerId == layer.id }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { recordUndo(); node.visible = !node.visible }, modifier = Modifier.size(26.dp)) {
-                                    Icon(if (node.visible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                        contentDescription = if (node.visible) "Ocultar capa" else "Mostrar capa",
-                                        modifier = Modifier.size(15.dp), tint = if (node.visible) MaterialTheme.colorScheme.onSurface else Color.Gray)
+                                IconButton(onClick = { layer.visible = !layer.visible }, modifier = Modifier.size(26.dp)) {
+                                    Icon(if (layer.visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, "Visibilidad", modifier = Modifier.size(15.dp))
                                 }
-                                IconButton(onClick = { recordUndo(); node.locked = !node.locked }, modifier = Modifier.size(26.dp)) {
-                                    Icon(if (node.locked) Icons.Default.Lock else Icons.Default.LockOpen,
-                                        contentDescription = if (node.locked) "Desbloquear capa" else "Bloquear capa", modifier = Modifier.size(15.dp))
+                                IconButton(onClick = { layer.locked = !layer.locked }, modifier = Modifier.size(26.dp)) {
+                                    Icon(if (layer.locked) Icons.Default.Lock else Icons.Default.LockOpen, "Bloqueo", modifier = Modifier.size(15.dp))
                                 }
-                                TextButton(onClick = {
-                                    if (deleteMode) {
-                                        recordUndo(); elements.remove(node); selectedIds.remove(node.id)
-                                        if (selectedId == node.id) selectedId = null
-                                        status = "Capa eliminada"; deleteMode = false
-                                    } else {
-                                        selectedId = node.id
-                                        if (multiSelectMode) {
-                                            if (node.id in selectedIds) selectedIds.remove(node.id) else selectedIds.add(node.id)
-                                        } else { selectedIds.clear(); selectedIds.add(node.id) }
+                                TextButton(onClick = { activeLayerId = layer.id; status = "Capa activa: ${layer.name}" },
+                                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
+                                    Text((if (activeLayerId == layer.id) "▸ " else "") + layer.name + " · " + count, fontSize=9.sp, maxLines=1)
+                                }
+                                IconButton(onClick = { if(index < layers.lastIndex) { layers.removeAt(index); layers.add(index+1,layer) } },
+                                    enabled=index < layers.lastIndex, modifier=Modifier.size(24.dp)) { Icon(Icons.Default.KeyboardArrowUp,"Subir",modifier=Modifier.size(16.dp)) }
+                                IconButton(onClick = { if(index > 0) { layers.removeAt(index); layers.add(index-1,layer) } },
+                                    enabled=index > 0, modifier=Modifier.size(24.dp)) { Icon(Icons.Default.KeyboardArrowDown,"Bajar",modifier=Modifier.size(16.dp)) }
+                            }
+                            if (activeLayerId == layer.id) {
+                                OutlinedTextField(layer.name,{layer.name=it},label={Text("Nombre de capa")},singleLine=true,
+                                    modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
+                                Text("Opacidad ${(layer.opacity*100).roundToInt()}%",fontSize=9.sp)
+                                Slider(value=layer.opacity,onValueChange={layer.opacity=it},valueRange=0f..1f)
+                                OutlinedButton(onClick={
+                                    if(layers.size > 1) {
+                                        val target=layers.firstOrNull{it.id!=layer.id}!!
+                                        elements.filter{it.layerId==layer.id}.forEach{it.layerId=target.id}
+                                        layers.remove(layer);activeLayerId=target.id;status="Contenido combinado"
                                     }
-                                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)) {
-                                    val folderPrefix = node.folderName?.let { "$it / " } ?: ""
-                                    Text((if (node.id == selectedId) "▸ " else "  ") + folderPrefix + node.layerName,
-                                        fontSize = 9.sp, maxLines = 1,
-                                        color = if (node.id == selectedId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                }
-                                IconButton(onClick = {
-                                    if (index < elements.lastIndex) { recordUndo(); elements.removeAt(index); elements.add(index + 1, node) }
-                                }, enabled = index < elements.lastIndex, modifier = Modifier.size(24.dp)) {
-                                    Icon(Icons.Default.KeyboardArrowUp, "Subir capa", modifier = Modifier.size(16.dp))
-                                }
-                                IconButton(onClick = {
-                                    if (index > 0) { recordUndo(); elements.removeAt(index); elements.add(index - 1, node) }
-                                }, enabled = index > 0, modifier = Modifier.size(24.dp)) {
-                                    Icon(Icons.Default.KeyboardArrowDown, "Bajar capa", modifier = Modifier.size(16.dp))
-                                }
+                                },enabled=layers.size>1,modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(2.dp)){Text("Combinar capa",fontSize=9.sp)}
+                            }
+                        }
+                        Text("ELEMENTOS DE ESTA CAPA",fontSize=9.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
+                        elements.filter { it.layerId == activeLayerId }.forEach { node ->
+                            TextButton(onClick={selectedId=node.id;selectedIds.clear();selectedIds.add(node.id)},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(2.dp)) {
+                                Text((if(node.id==selectedId)"▸ " else "")+node.label,fontSize=9.sp,maxLines=1)
                             }
                         }
                         OutlinedButton(onClick = {
@@ -487,7 +513,7 @@ private fun DragonStudioApp(
                                 }
                             }
                         }
-                        elements.filter { it.visible }.forEach { element ->
+                        elements.filter { it.visible && (layers.firstOrNull { layer -> layer.id == it.layerId }?.visible != false) }.forEach { element ->
                             var frameIndex by remember(element.id) { mutableIntStateOf(0) }
                             LaunchedEffect(element.id, element.frames, fps) {
                                 if (element.frames.size > 1) {
@@ -500,9 +526,10 @@ private fun DragonStudioApp(
                             val isSelected = element.id == selectedId
                             Box(
                                 Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
+                                    .graphicsLayer(alpha = layers.firstOrNull { it.id == element.layerId }?.opacity ?: 1f)
                                     .size(width = element.width.dp, height = element.height.dp)
                                     .pointerInput(element.id, maxW, maxH, snapToGrid, deleteMode, element.locked, maskEditMode) {
-                                        if (!element.locked && !maskEditMode) detectDragGestures(
+                                        if (!element.locked && layers.firstOrNull { it.id == element.layerId }?.locked != true && !maskEditMode) detectDragGestures(
                                             onDragStart = {
                                                 if(deleteMode) return@detectDragGestures
                                                 recordUndo()
