@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -167,10 +168,35 @@ private fun DragonStudioApp(
     var snapToGrid by remember { mutableStateOf(true) }
     var canvasFullscreen by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
+    var multiSelectMode by remember { mutableStateOf(false) }
+    val selectedIds = remember { mutableStateListOf<String>() }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    val undoStack = remember { mutableStateListOf<List<StudioElement>>() }
+    val redoStack = remember { mutableStateListOf<List<StudioElement>>() }
     var canvasWidthPx by remember { mutableFloatStateOf(0f) }
     var canvasHeightPx by remember { mutableFloatStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val selected = elements.firstOrNull { it.id == selectedId }
+    fun cloneElement(e: StudioElement) = StudioElement(e.id,e.kind,e.label,e.x,e.y,e.imageUri,e.fontPath,e.fontSize,e.colorHex,e.groupId,e.frames.toList(),e.width,e.height)
+    fun recordUndo() {
+        undoStack.add(elements.map(::cloneElement))
+        if (undoStack.size > 40) undoStack.removeAt(0)
+        redoStack.clear()
+    }
+    fun undo() {
+        if (undoStack.isNotEmpty()) {
+            redoStack.add(elements.map(::cloneElement))
+            val state=undoStack.removeAt(undoStack.lastIndex)
+            elements.clear(); elements.addAll(state); selectedIds.clear(); selectedId=null; status="Deshacer"
+        }
+    }
+    fun redo() {
+        if (redoStack.isNotEmpty()) {
+            undoStack.add(elements.map(::cloneElement))
+            val state=redoStack.removeAt(redoStack.lastIndex)
+            elements.clear(); elements.addAll(state); selectedIds.clear(); selectedId=null; status="Rehacer"
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Color(0xFF78A9FF), background = Color(0xFF10131A),
