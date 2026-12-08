@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -679,6 +680,8 @@ private fun DragonStudioApp(
                                     }
                                 } else if (element.frames.size <= 1) element.frameIndex = 0
                             }
+                            val textBaseWidth = remember(element.id) { element.width.coerceAtLeast(1f) }
+                            val textBaseHeight = remember(element.id) { element.height.coerceAtLeast(1f) }
                             val isSelected = element.id == selectedId
                             Box(
                                 Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
@@ -726,6 +729,7 @@ private fun DragonStudioApp(
                                 if (element.kind == "image") {
                                     val preview = element.frames.getOrNull(element.frameIndex.coerceIn(0, (element.frames.size - 1).coerceAtLeast(0))) ?: element.imageUri
                                     AsyncImage(model = preview?.let(Uri::parse), contentDescription = element.label,
+                                        contentScale = ContentScale.FillBounds,
                                         modifier = Modifier.fillMaxSize().clip(PolygonMaskShape(element.maskPoints, element.maskInverted)))
                                     if (maskEditMode && isSelected) {
                                         var activeHandle by remember(element.id) { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -810,7 +814,11 @@ private fun DragonStudioApp(
                                         element.fontPath?.let { path -> runCatching { FontFamily(Typeface.createFromFile(path)) }.getOrNull() }
                                     }
                                     Text(element.label, color = textColor, fontSize = element.fontSize.sp,
-                                        fontFamily = family, maxLines = 3)
+                                        fontFamily = family, maxLines = 3,
+                                        modifier = Modifier.wrapContentSize(unbounded = true).graphicsLayer {
+                                            scaleX = (element.width / textBaseWidth).coerceIn(0.05f, 20f)
+                                            scaleY = (element.height / textBaseHeight).coerceIn(0.05f, 20f)
+                                        })
                                 }
                                 if (showHitboxes && element.hitboxes.isNotEmpty()) {
                                     Canvas(Modifier.fillMaxSize()) {
@@ -822,62 +830,6 @@ private fun DragonStudioApp(
                                         }
                                     }
                                 }
-                            }
-                            if (isSelected && !maskEditMode && !deleteMode && !multiSelectMode &&
-                                !element.locked && layers.firstOrNull { it.id == element.layerId }?.locked != true) {
-                                val handles = listOf(
-                                    Triple(Alignment.TopStart, "top-left", (-6).dp to (-6).dp),
-                                    Triple(Alignment.TopCenter, "top", 0.dp to (-6).dp),
-                                    Triple(Alignment.TopEnd, "top-right", (-6).dp to (-6).dp),
-                                    Triple(Alignment.CenterStart, "left", (-6).dp to 0.dp),
-                                    Triple(Alignment.CenterEnd, "right", (-6).dp to 0.dp),
-                                    Triple(Alignment.BottomStart, "bottom-left", (-6).dp to (-6).dp),
-                                    Triple(Alignment.BottomCenter, "bottom", 0.dp to (-6).dp),
-                                    Triple(Alignment.BottomEnd, "bottom-right", (-6).dp to (-6).dp)
-                                )
-                                handles.forEach { (alignment, edge, handleOffset) ->
-                                    Box(
-                                        Modifier.align(alignment)
-                                            .offset(x = handleOffset.first, y = handleOffset.second)
-                                            .size(12.dp)
-                                            .zIndex(20f)
-                                            .background(Color(0xFF2F80ED), RoundedCornerShape(2.dp))
-                                            .border(1.dp, Color.White, RoundedCornerShape(2.dp))
-                                            .pointerInput(element.id, edge, density.density) {
-                                                detectDragGestures(
-                                                    onDragStart = { recordUndo() },
-                                                    onDrag = { change, drag ->
-                                                        change.consume()
-                                                        val dx = drag.x / density.density
-                                                        val dy = drag.y / density.density
-                                                        when (edge) {
-                                                            "left", "top-left", "bottom-left" -> {
-                                                                val oldWidth = element.width
-                                                                element.width = (oldWidth - dx).coerceAtLeast(16f)
-                                                                element.x += (oldWidth - element.width) * density.density
-                                                            }
-                                                        }
-                                                        when (edge) {
-                                                            "right", "top-right", "bottom-right" ->
-                                                                element.width = (element.width + dx).coerceAtLeast(16f)
-                                                        }
-                                                        when (edge) {
-                                                            "top", "top-left", "top-right" -> {
-                                                                val oldHeight = element.height
-                                                                element.height = (oldHeight - dy).coerceAtLeast(16f)
-                                                                element.y += (oldHeight - element.height) * density.density
-                                                            }
-                                                        }
-                                                        when (edge) {
-                                                            "bottom", "bottom-left", "bottom-right" ->
-                                                                element.height = (element.height + dy).coerceAtLeast(16f)
-                                                        }
-                                                    }
-                                                )
-                                            }
-                                    )
-                                }
-                            }
                         }
                         if (elements.isEmpty()) Text("Añade botones, textos o imágenes. Arrástralos libremente.",
                             color = Color(0xFF8994A6), modifier = Modifier.align(Alignment.Center))
