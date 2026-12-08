@@ -38,8 +38,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -315,9 +315,6 @@ private fun DragonStudioApp(
     var maskEditMode by remember { mutableStateOf(false) }
     var showHitboxes by remember { mutableStateOf(true) }
     val selectedIds = remember { mutableStateListOf<String>() }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var showLeftDock by remember { mutableStateOf(true) }
-    var showInspector by remember { mutableStateOf(true) }
     val undoStack = remember { mutableStateListOf<List<StudioElement>>() }
     val redoStack = remember { mutableStateListOf<List<StudioElement>>() }
     var canvasWidthPx by remember { mutableFloatStateOf(0f) }
@@ -365,8 +362,9 @@ private fun DragonStudioApp(
             },
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { padding ->
+            Box(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxSize().padding(padding).padding(if (canvasFullscreen) 0.dp else 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (!canvasFullscreen && showLeftDock) Card(Modifier.width(150.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
+                if (!canvasFullscreen) Card(Modifier.width(150.dp).fillMaxHeight(), colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27))) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         Text("DRAGONLR",fontSize=11.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
                         OutlinedTextField(projectName,{projectName=it},label={Text("Proyecto")},singleLine=true,
@@ -462,18 +460,11 @@ private fun DragonStudioApp(
                         FilterChip(selected=snapToGrid,onClick={snapToGrid=!snapToGrid},label={Text("Snap",fontSize=9.sp)},modifier=Modifier.height(27.dp))
                         FilterChip(selected=multiSelectMode,onClick={multiSelectMode=!multiSelectMode;selectedIds.clear();selectedId=null},label={Text("Multi",fontSize=9.sp)},modifier=Modifier.height(27.dp))
                         FilterChip(selected=showHitboxes,onClick={showHitboxes=!showHitboxes},label={Text("Hitboxes",fontSize=9.sp)},modifier=Modifier.height(27.dp))
-                        TextButton(onClick={showLeftDock=!showLeftDock},contentPadding=PaddingValues(2.dp)){Text("Escena",fontSize=9.sp)}
-                        TextButton(onClick={showInspector=!showInspector},contentPadding=PaddingValues(2.dp)){Text("Inspector",fontSize=9.sp)}
-                        Text("Zoom",fontSize=9.sp)
-                        Slider(value=zoom,onValueChange={zoom=it},valueRange=0.5f..1.5f,modifier=Modifier.width(100.dp))
-                        Text("${(zoom*100).roundToInt()}%",fontSize=9.sp)
                         Spacer(Modifier.weight(1f))
-                        IconButton(onClick={canvasFullscreen=true},modifier=Modifier.size(30.dp)){Icon(Icons.Default.Fullscreen,"Pantalla completa",modifier=Modifier.size(17.dp))}
                     }
 
                     BoxWithConstraints(
                         (if(canvasFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().weight(1f).aspectRatio(16f / 9f))
-                            .graphicsLayer(scaleX=if(canvasFullscreen)1f else zoom,scaleY=if(canvasFullscreen)1f else zoom)
                             .background(Color(0xFF080B11), RoundedCornerShape(if(canvasFullscreen)0.dp else 10.dp))
                             .border(1.dp, Color(0xFF354052), RoundedCornerShape(10.dp))
                     ) {
@@ -652,12 +643,6 @@ private fun DragonStudioApp(
                         }
                         if (elements.isEmpty()) Text("Añade botones, textos o imágenes. Arrástralos libremente.",
                             color = Color(0xFF8994A6), modifier = Modifier.align(Alignment.Center))
-                        if (canvasFullscreen) {
-                            FilledIconButton(onClick = { canvasFullscreen = false },
-                                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(48.dp)) {
-                                Icon(Icons.Default.FullscreenExit, contentDescription = "Volver al editor")
-                            }
-                        }
                     }
                     if (!canvasFullscreen) Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("ANIMACIÓN", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -669,7 +654,7 @@ private fun DragonStudioApp(
                     }
                 }
 
-                if (!canvasFullscreen && showInspector) Card(Modifier.width(220.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
+                if (!canvasFullscreen) Card(Modifier.width(220.dp).fillMaxHeight(), colors = CardDefaults.cardColors(containerColor = Color(0xFF171D27))) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(7.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("INSPECTOR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -835,6 +820,15 @@ private fun DragonStudioApp(
                         }
                     }
                 }
+            }
+            FilledIconButton(
+                onClick = { canvasFullscreen = !canvasFullscreen },
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(48.dp).zIndex(10f)
+            ) {
+                Icon(
+                    if (canvasFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                    contentDescription = if (canvasFullscreen) "Volver al editor" else "Expandir a pantalla completa"
+                )
             }
         }
     }
