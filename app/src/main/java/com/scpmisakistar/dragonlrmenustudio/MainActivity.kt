@@ -101,14 +101,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        )
+        applyImmersiveMode()
         setContent {
             DragonStudioApp(
                 onSave = { name, fps, elements -> saveProject(name, fps, elements) },
@@ -121,6 +114,28 @@ class MainActivity : ComponentActivity() {
                 }
             )
         }
+    }
+
+    private fun applyImmersiveMode() {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyImmersiveMode()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyImmersiveMode()
     }
 
     private fun saveProject(name: String, fps: Int, elements: List<StudioElement>) {
@@ -465,10 +480,26 @@ private fun DragonStudioApp(
                             Text(selected.kind.uppercase(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OutlinedTextField(selected.label, { selected.label = it }, label = { Text("Texto / nombre") },
                                 singleLine = true, modifier = Modifier.fillMaxWidth())
-                            Text("Ancho: ${selected.width.roundToInt()} px", fontSize = 12.sp)
-                            Slider(value = selected.width, onValueChange = { selected.width = it }, valueRange = 64f..360f)
-                            Text("Alto: ${selected.height.roundToInt()} px", fontSize = 12.sp)
-                            Slider(value = selected.height, onValueChange = { selected.height = it }, valueRange = 36f..240f)
+                            Text("Ancho: ${selected.width.roundToInt()} dp", fontSize = 12.sp)
+                            OutlinedTextField(
+                                value = selected.width.roundToInt().toString(),
+                                onValueChange = { value -> value.toIntOrNull()?.let { selected.width = it.coerceIn(1, 1000).toFloat() } },
+                                label = { Text("Ancho (1–1000 dp)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
+                            )
+                            Slider(value = selected.width.coerceIn(1f, 1000f), onValueChange = { selected.width = it.coerceIn(1f, 1000f) }, valueRange = 1f..1000f)
+                            Text("Alto: ${selected.height.roundToInt()} dp", fontSize = 12.sp)
+                            OutlinedTextField(
+                                value = selected.height.roundToInt().toString(),
+                                onValueChange = { value -> value.toIntOrNull()?.let { selected.height = it.coerceIn(1, 1000).toFloat() } },
+                                label = { Text("Alto (1–1000 dp)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
+                            )
+                            Slider(value = selected.height.coerceIn(1f, 1000f), onValueChange = { selected.height = it.coerceIn(1f, 1000f) }, valueRange = 1f..1000f)
                             if (selected.kind != "image") {
                                 OutlinedTextField(selected.colorHex, { selected.colorHex = it },
                                     label = { Text("Color (HEX)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
