@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                         item.fontPath?.let { source ->
                             val file = File(source)
                             if (file.exists()) {
-                                fontPath = "assets/fonts/${file.name}"
+                                fontPath = "assets/fonts/${item.id}_${file.name}"
                                 zip.putNextEntry(ZipEntry(fontPath))
                                 file.inputStream().use { it.copyTo(zip) }
                                 zip.closeEntry()
@@ -284,7 +284,20 @@ private fun DragonStudioApp(
                         OutlinedTextField(projectName,{projectName=it},label={Text("Proyecto")},singleLine=true,
                             modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
                         Row {
-                            TextButton(onClick={onLoad()?.let{(n,f,items)->projectName=n;fps=f.coerceIn(1,60);elements.clear();elements.addAll(items);selectedId=null;selectedIds.clear();status="Proyecto cargado"}?:run{status="No hay proyecto guardado"}){Text("Abrir",fontSize=10.sp)}
+                            TextButton(onClick = {
+                                val loaded = onLoad()
+                                if (loaded != null) {
+                                    projectName = loaded.first
+                                    fps = loaded.second.coerceIn(1, 60)
+                                    elements.clear()
+                                    elements.addAll(loaded.third)
+                                    selectedId = null
+                                    selectedIds.clear()
+                                    status = "Proyecto cargado"
+                                } else {
+                                    status = "No hay proyecto guardado"
+                                }
+                            }) { Text("Abrir", fontSize = 10.sp) }
                             TextButton(onClick={onSave(projectName,fps,elements.toList());status="Guardado"}){Text("Guardar",fontSize=10.sp)}
                             TextButton(onClick={onExport(projectName,fps,elements.toList())}){Text("ZIP",fontSize=10.sp)}
                         }
