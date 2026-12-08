@@ -96,10 +96,12 @@ private class StudioElement(
     maskInverted: Boolean = false,
     hitboxes: List<StudioHitbox> = emptyList(),
     layerId: String = "layer-default",
-    frameIndex: Int = 0
+    frameIndex: Int = 0,
+    dragonComponentId: String? = null
 ) {
     var layerId by mutableStateOf(layerId)
     var frameIndex by mutableIntStateOf(frameIndex)
+    var dragonComponentId by mutableStateOf(dragonComponentId)
     var label by mutableStateOf(label)
     var x by mutableFloatStateOf(x)
     var y by mutableFloatStateOf(y)
@@ -215,7 +217,8 @@ class MainActivity : ComponentActivity() {
                 .put("x", item.x).put("y", item.y).put("imageUri", item.imageUri)
                 .put("fontPath", item.fontPath).put("fontSize", item.fontSize)
                 .put("color", item.colorHex).put("groupId", item.groupId).put("frames", frames)
-                .put("width", item.width).put("height", item.height).put("layerId", item.layerId).put("frameIndex", item.frameIndex).put("editor", item.editorMetadataJson()))
+                .put("width", item.width).put("height", item.height).put("layerId", item.layerId).put("frameIndex", item.frameIndex)
+                .put("dragonComponentId", item.dragonComponentId).put("editor", item.editorMetadataJson()))
         }
         root.put("elements", array)
         File(filesDir, "dragonlr-menu-project.json").writeText(root.toString(2))
@@ -229,6 +232,7 @@ class MainActivity : ComponentActivity() {
                         .put("project", name).put("fps", fps)
                     root.put("layers", JSONArray().also { arr -> layers.forEach { arr.put(JSONObject().put("id",it.id).put("name",it.name).put("visible",it.visible).put("locked",it.locked).put("opacity",it.opacity)) } })
                     val array = JSONArray()
+                    val dragonBindings = JSONArray()
                     elements.forEach { item ->
                         val framePaths = JSONArray()
                         val sources = item.frames.ifEmpty { listOfNotNull(item.imageUri) }
@@ -255,14 +259,43 @@ class MainActivity : ComponentActivity() {
                             .put("x", item.x).put("y", item.y).put("imageUri", framePaths.optString(0).takeIf { it.isNotBlank() })
                             .put("fontPath", fontPath).put("fontSize", item.fontSize).put("color", item.colorHex)
                             .put("groupId", item.groupId).put("frames", framePaths).put("width", item.width).put("height", item.height)
-                            .put("layerId", item.layerId).put("frameIndex", item.frameIndex).put("editor", item.editorMetadataJson()))
+                            .put("layerId", item.layerId).put("frameIndex", item.frameIndex)
+                            .put("dragonComponentId", item.dragonComponentId).put("editor", item.editorMetadataJson()))
+                        item.dragonComponentId?.let { componentId ->
+                            val assetPaths = JSONArray()
+                            for (pathIndex in 0 until framePaths.length()) assetPaths.put(framePaths.getString(pathIndex))
+                            dragonBindings.put(JSONObject()
+                                .put("componentId", componentId)
+                                .put("elementId", item.id)
+                                .put("elementType", item.kind)
+                                .put("label", item.label)
+                                .put("assetPaths", assetPaths)
+                                .put("x", item.x).put("y", item.y)
+                                .put("width", item.width).put("height", item.height)
+                                .put("fontSize", item.fontSize).put("color", item.colorHex)
+                                .put("sourceFile", DragonLRComponentCatalog.components.firstOrNull { it.id == componentId }?.ranges?.firstOrNull()?.file))
+                        }
                     }
                     root.put("elements", array)
+                    val manifest = JSONObject()
+                        .put("format", "dragonlr-menu-studio-bindings")
+                        .put("version", 1)
+                        .put("project", name)
+                        .put("sourceRepository", "SCPMisakiStar/DragonLR")
+                        .put("sourceBranch", DragonLRComponentCatalog.SOURCE_BRANCH)
+                        .put("sourceCommit", DragonLRComponentCatalog.SOURCE_COMMIT)
+                        .put("integrationStatus", "reference-only; game runtime does not load this manifest yet")
+                        .put("bindings", dragonBindings)
+                    zip.putNextEntry(ZipEntry("dragonlr/manifest.json"))
+                    zip.write(manifest.toString(2).toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
                     zip.putNextEntry(ZipEntry("project.json"))
                     zip.write(root.toString(2).toByteArray(Charsets.UTF_8))
                     zip.closeEntry()
                     zip.putNextEntry(ZipEntry("README.txt"))
-                    zip.write("DragonLR Menu Studio export. project.json uses relative assets paths.\n".toByteArray())
+                    zip.write(("DragonLR Menu Studio export. project.json uses relative assets paths.\n" +
+                        "dragonlr/manifest.json maps Studio elements to verified DragonLR source components.\n" +
+                        "This manifest is descriptive; DragonLR does not load it at runtime yet.\n").toByteArray())
                     zip.closeEntry()
                 }
             } ?: error("No se pudo abrir el archivo de destino")
@@ -314,7 +347,8 @@ class MainActivity : ComponentActivity() {
                 maskInverted = editor.optBoolean("maskInverted", false),
                 hitboxes = hitboxes,
                 layerId = obj.optString("layerId", "layer-default"),
-                frameIndex = obj.optInt("frameIndex", 0)
+                frameIndex = obj.optInt("frameIndex", 0),
+                dragonComponentId = obj.optString("dragonComponentId").takeIf(String::isNotBlank)
             )
         }
         val layerJson = root.optJSONArray("layers") ?: JSONArray()
@@ -374,7 +408,7 @@ private fun DragonStudioApp(
         e.id, e.kind, e.label, e.x, e.y, e.imageUri, e.fontPath, e.fontSize, e.colorHex,
         e.groupId, e.frames.toList(), e.width, e.height, e.layerName, e.visible, e.locked,
         e.folderName, e.maskPoints.toList(), e.maskInverted, e.hitboxes.toList(), layerId = e.layerId,
-        frameIndex = e.frameIndex
+        frameIndex = e.frameIndex, dragonComponentId = e.dragonComponentId
     )
     fun recordUndo() {
         undoStack.add(elements.map(::cloneElement))
@@ -938,6 +972,31 @@ private fun DragonStudioApp(
                         if (inspectorPanel == "DragonLR") {
                             Text("CATÁLOGO DRAGONLR", fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary)
+                            Text("ASIGNACIÓN DEL ELEMENTO", fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary)
+                            if (selected == null) {
+                                Text("Selecciona un elemento del lienzo para vincularlo con un componente real.",
+                                    fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                Text("Elemento: ${selected!!.layerName}", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("ID: ${selected!!.id.take(12)}", fontSize = 8.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Asignado: ${selected!!.dragonComponentId?.let { id -> DragonLRComponentCatalog.components.firstOrNull { it.id == id }?.title ?: id } ?: "Sin asignar"}",
+                                    fontSize = 8.sp, color = if (selected!!.dragonComponentId == null) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF83D6A2))
+                                OutlinedButton(
+                                    onClick = { selected!!.dragonComponentId = selectedDragonRefId; status = "Vinculado a ${DragonLRComponentCatalog.components.firstOrNull { it.id == selectedDragonRefId }?.title ?: selectedDragonRefId}" },
+                                    enabled = !selected!!.locked,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 3.dp)
+                                ) { Text("Asignar componente seleccionado", fontSize = 8.sp) }
+                                if (selected!!.dragonComponentId != null) {
+                                    TextButton(onClick = { selected!!.dragonComponentId = null; status = "Asignación DragonLR retirada" },
+                                        modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                                        Text("Quitar asignación", fontSize = 8.sp)
+                                    }
+                                }
+                            }
+                            Divider(color = Color(0xFF343D4B))
                             Text("Rama ${DragonLRComponentCatalog.SOURCE_BRANCH}", fontSize = 9.sp)
                             Text("Commit ${DragonLRComponentCatalog.SOURCE_COMMIT.take(7)}", fontSize = 8.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
