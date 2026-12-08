@@ -929,16 +929,55 @@ private fun DragonStudioApp(
                                 DropdownMenuItem(text = { Text("Avanzado") }, onClick = {
                                     inspectorPanel = "Avanzado"; inspectorMenuExpanded = false
                                 }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp))
+                                DropdownMenuItem(text = { Text("DragonLR") }, onClick = {
+                                    inspectorPanel = "DragonLR"; inspectorMenuExpanded = false
+                                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp))
                             }
                         }
-                        if (multiSelectMode && selectedIds.size > 1) {
+                        if (inspectorPanel == "DragonLR") {
+                            Text("CATÁLOGO DRAGONLR", fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary)
+                            Text("Rama ${DragonLRComponentCatalog.SOURCE_BRANCH}", fontSize = 9.sp)
+                            Text("Commit ${DragonLRComponentCatalog.SOURCE_COMMIT.take(7)}", fontSize = 8.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            DragonLRComponentCatalog.components.forEach { component ->
+                                OutlinedButton(
+                                    onClick = { selectedDragonRefId = component.id },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (selectedDragonRefId == component.id) Color(0xFF263B59) else Color.Transparent
+                                    )
+                                ) {
+                                    Text(component.title, fontSize = 9.sp, maxLines = 2)
+                                }
+                            }
+                            val reference = DragonLRComponentCatalog.components.firstOrNull { it.id == selectedDragonRefId }
+                            if (reference != null) {
+                                Divider(color = Color(0xFF343D4B))
+                                Text(reference.title, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(reference.description, fontSize = 9.sp, lineHeight = 12.sp)
+                                Text(reference.status, fontSize = 8.sp, color = Color(0xFFE4B86A), lineHeight = 11.sp)
+                                reference.ranges.forEach { range ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(range.file, fontSize = 8.sp, color = MaterialTheme.colorScheme.primary)
+                                        Text("Líneas ${range.lines}", fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                        Text(range.purpose, fontSize = 8.sp, lineHeight = 10.sp)
+                                    }
+                                    Divider(color = Color(0xFF343D4B))
+                                }
+                            }
+                            Text("Referencias de lectura; el juego aún no carga los ZIP del Studio. No se modifica su lógica ni sus archivos.", 
+                                fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 10.sp)
+                        }
+                        if (inspectorPanel != "DragonLR" && multiSelectMode && selectedIds.size > 1) {
                             Text("${selectedIds.size} nodos seleccionados",fontSize=10.sp,color=MaterialTheme.colorScheme.primary)
                             OutlinedButton(onClick={recordUndo();elements.removeAll{it.id in selectedIds};selectedIds.clear();selectedId=null;status="Selección eliminada"},
                                 modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(3.dp)){Text("Eliminar selección",fontSize=10.sp)}
                         }
-                        if (selected == null) {
+                        if (inspectorPanel != "DragonLR" && selected == null) {
                             Text("Selecciona un nodo para editar.", fontSize = 11.sp)
-                        } else {
+                        } else if (inspectorPanel != "DragonLR") {
                             if (inspectorPanel == "Objeto") {
                             Text(selected!!.kind.uppercase(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OutlinedButton(onClick = { selected!!.layerId = activeLayerId; status = "Elemento movido a ${layers.firstOrNull { it.id == activeLayerId }?.name ?: "capa activa"}" },
